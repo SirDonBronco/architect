@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tunde Lakehouse – 3D modell</title>
+<meta name="claude:search" content="Böngészőben futó, körbejárható 3D modell egy vízparti nyaralóról és kertjéről, a folyó mindkét partjával, fákkal és környezettel. Kívülről forgatható, belülről első személyű sétával bejárható, alapbútorokkal. Rétegkapcsolókkal a tető, az emelet, a bútorok, a kert, a fák és a környezet külön ki- és bekapcsolható, előre beállított nézőpontokkal.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: nyugodt, építészeti bemutató; a modell beszél, a kezelőfelület halk.
+   IDEA: makett egy tárgyalóasztalon, amelyről leemelhető a tető és az emelet.
+   PICTURE: a teljes képernyős 3D jelenet maga a kép; a panel úgy simul rá, mint egy jelmagyarázat.
+   COLOUR and TYPE: antracit (a tető és az emelet alumíniuma), a Holt-Körös zöldje, tölgy akcentus; Manrope.
+   LAYOUT: bal felső sarokban cím és panel, jobb alul iránytű, alul súgósor; telefonon a panel lenyitható lap. */
+:root{color-scheme:light dark;--ink:#eef1ee;--mut:#aab3ae;--pan:rgba(27,31,33,.86);--line:rgba(255,255,255,.12);--acc:#c99a62;--acc2:#7fb3a3}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#1b1f21;color:var(--ink);font:15px/1.45 Manrope,system-ui,sans-serif}
+#view{position:fixed;inset:0;touch-action:none}
+#view canvas{display:block;width:100%;height:100%;outline:none}
+.panel{position:fixed;left:14px;top:14px;width:300px;max-height:calc(100% - 28px);overflow:auto;background:var(--pan);backdrop-filter:blur(8px);
+ border:1px solid var(--line);border-radius:14px;padding:14px 16px 12px;box-shadow:0 10px 30px rgba(0,0,0,.35);z-index:5}
+h1{font-size:20px;line-height:1.1;margin:0;font-weight:700;letter-spacing:.01em}
+.sub{color:var(--mut);font-size:13px;margin:4px 0 10px}
+h2{font-size:13px;font-weight:700;color:var(--acc);margin:14px 0 6px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:rgba(255,255,255,.06);border-radius:10px;padding:3px}
+.seg button{min-height:40px;border:0;border-radius:8px;background:transparent;color:var(--ink);font:600 14px Manrope,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--acc);color:#1b1f21}
+#twinBtn{width:100%;margin-top:6px;min-height:40px;border:0;border-radius:8px;background:rgba(255,255,255,.08);color:var(--ink);font:600 14px Manrope,sans-serif;cursor:pointer}#twinBtn:disabled{opacity:.5}
+#mVR{grid-column:1/-1;background:#2f6f5a;color:#fff}#mVR[data-state=blocked],#mVR[data-state=no]{background:#4a4f54}
+body.xr #labels,body.xr #pins{display:none}
+.lay{display:flex;align-items:center;gap:10px;min-height:36px;cursor:pointer;font-size:14px;user-select:none}
+.lay input{width:20px;height:20px;accent-color:var(--acc);margin:0;flex:none}
+.lay small{color:var(--mut);font-size:12px;display:block;line-height:1.2}
+.views{display:flex;flex-wrap:wrap;gap:6px}
+.views button{min-height:36px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:rgba(255,255,255,.05);color:var(--ink);font:600 13px Manrope,sans-serif;cursor:pointer}
+.views button:hover,.views button:focus-visible{border-color:var(--acc2);outline:none}
+.views button.in{border-color:rgba(201,154,98,.5)}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.row{display:flex;justify-content:space-between;font-size:13px;color:var(--mut)}
+.note{font-size:12px;color:var(--mut);margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.note b{color:var(--ink);font-weight:600}
+button:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
+#toggle{display:none}
+#help{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);background:var(--pan);border:1px solid var(--line);border-radius:999px;padding:7px 16px;font-size:13px;color:var(--mut);z-index:4;white-space:nowrap;max-width:calc(100% - 140px);overflow:hidden;text-overflow:ellipsis}
+#compass{position:fixed;right:16px;bottom:16px;width:64px;height:64px;border-radius:50%;background:var(--pan);border:1px solid var(--line);z-index:4;display:grid;place-items:center}
+#compass svg{width:52px;height:52px;transition:none}
+#labels{position:fixed;inset:0;pointer-events:none;z-index:3}
+#labels span{position:absolute;transform:translate(-50%,-50%);background:rgba(27,31,33,.78);color:#fff;font-size:12px;font-weight:600;padding:2px 7px;border-radius:6px;white-space:nowrap}
+#labels span.g{background:rgba(44,77,64,.85)}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#1b1f21;z-index:10;transition:opacity .6s}
+#load .box{width:min(360px,80vw);text-align:center}
+#load .bar{height:6px;background:rgba(255,255,255,.1);border-radius:3px;overflow:hidden;margin:14px 0 8px}
+#load .bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+#pad{position:fixed;right:96px;bottom:70px;display:none;grid-template-columns:repeat(3,54px);grid-template-rows:repeat(2,54px);gap:6px;z-index:4}
+#pad button{border:1px solid var(--line);border-radius:12px;background:var(--pan);color:var(--ink);font-size:20px;touch-action:none;user-select:none;-webkit-user-select:none}
+#pad .u{grid-column:2}#pad .l{grid-column:1;grid-row:2}#pad .d{grid-column:2;grid-row:2}#pad .r{grid-column:3;grid-row:2}
+body.walk.touch #pad{display:grid}
+.tools{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tools button,.btn{min-height:36px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:rgba(255,255,255,.05);color:var(--ink);font:600 13px Manrope,sans-serif;cursor:pointer}
+.tools button[aria-pressed=true],.btn[aria-pressed=true]{background:var(--acc);color:#1b1f21;border-color:var(--acc)}
+.btn.pri{background:var(--acc2);color:#13201b;border-color:var(--acc2)}
+.tools button:disabled,.btn:disabled{opacity:.45;cursor:default}
+.opt{display:flex;gap:14px;font-size:13px;color:var(--mut);margin-top:6px}.opt label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.opt input{accent-color:var(--acc);width:16px;height:16px;margin:0}
+#eSel{margin-top:8px;padding:8px 10px;border:1px solid rgba(201,154,98,.45);border-radius:10px;background:rgba(201,154,98,.08)}
+#eName{font-weight:700}#eInfo{font-size:12px;color:var(--mut)}
+.lst{list-style:none;margin:6px 0 0;padding:0;max-height:180px;overflow:auto;font-size:12px}
+.lst li{margin:0 0 4px}.lst li.empty{color:var(--mut)}
+.lst button{display:flex;gap:8px;align-items:center;width:100%;text-align:left;padding:5px 7px;border:1px solid var(--line);border-radius:8px;background:rgba(255,255,255,.04);color:var(--ink);font:12px/1.35 Manrope,sans-serif;cursor:pointer}
+.lst img{width:64px;height:40px;object-fit:cover;border-radius:4px;flex:none;background:#333}
+.lst small{display:block;color:var(--mut)}
+#pins{position:fixed;inset:0;pointer-events:none;z-index:3}
+#meas{position:fixed;inset:0;pointer-events:none;z-index:3}
+.mlab{position:absolute;transform:translate(-50%,-130%);background:rgba(20,22,24,.86);color:#ffd27a;border:1px solid #ffd27a;border-radius:7px;padding:3px 8px;font:700 12px Manrope,sans-serif;white-space:nowrap}
+.mlab small{display:block;font-weight:500;color:#e8e2d6;font-size:11px}
+body.measuring canvas{cursor:crosshair}
+.pin{position:absolute;transform:translate(-50%,-100%);pointer-events:auto;width:26px;height:26px;border-radius:50% 50% 50% 0;rotate:-45deg;display:grid;place-items:center;border:2px solid #fff;background:#e5484d;color:#fff;font:700 12px Manrope,sans-serif;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.pin{rotate:0deg;border-radius:50%}
+.pin.done{background:#5b6b64}
+body.pinning #view canvas,body.editing #view canvas{cursor:crosshair}
+#toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--pan);border:1px solid var(--acc2);border-radius:10px;padding:8px 14px;font-size:13px;z-index:30;max-width:min(560px,90vw)}
+#snapOv{position:fixed;inset:0;background:rgba(10,12,13,.86);z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px}
+#snapOv[hidden],#toast[hidden],#eSel[hidden],#eTools[hidden]{display:none}
+#snapWrap{position:relative;max-width:min(1200px,96vw);max-height:62vh;aspect-ratio:var(--ar,1.6)}
+#snapWrap canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:8px}
+#drawCv{cursor:crosshair;touch-action:none}
+#snapTools{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+#snapTools [data-c]{width:30px;min-height:30px;padding:0;border-radius:50%}
+#snapTools [data-c][aria-pressed=true]{outline:3px solid #fff;outline-offset:1px}
+#snapForm{display:grid;grid-template-columns:1fr;gap:6px;width:min(1200px,96vw)}
+#snapForm input,#snapForm textarea{width:100%;background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:8px;color:var(--ink);font:14px Manrope,sans-serif;padding:8px 10px}
+#snapForm textarea{min-height:64px;resize:vertical}
+#snapActs{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+@media(max-width:700px){
+ .panel{left:8px;right:8px;top:8px;width:auto;max-height:55%;padding:10px 12px}
+ .panel.closed .body{display:none}
+ #toggle{display:block;position:absolute;right:10px;top:9px;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--ink);font:600 13px Manrope,sans-serif}
+ #help{bottom:8px;font-size:12px;max-width:calc(100% - 100px);left:8px;transform:none}
+ #compass{right:8px;bottom:8px;width:56px;height:56px}
+ #pad{right:12px;bottom:76px}
+}
+@media (prefers-reduced-motion:reduce){#load{transition:none}}
+</style>
+</head>
+<body>
+<div id="load"><div class="box"><h1>Tunde Lakehouse</h1><div class="sub">3D modell betöltése…</div><div class="bar"><i id="lbar"></i></div><div class="sub" id="ltxt">0 MB</div></div></div>
+<div id="view"></div>
+<div id="labels"></div>
+<aside class="panel" id="panel">
+ <h1>Tunde Lakehouse</h1>
+ <div class="sub">Szarvas, Holt-Körös · ház v12 (7,00 × 12,30 m, FFL +0,70, csavart cölöp) · kert KT-02 v9.5.13 · belső DESIGNER v2 · 3D v4.3b · piros vonal = telekhatár</div>
+ <button id="toggle" aria-expanded="true">Panel</button>
+ <div class="body">
+  <h2>Mód</h2>
+  <div class="seg" role="group" aria-label="Mód">
+   <button id="mOrbit" aria-pressed="true">Körbejárás</button>
+   <button id="mWalk" aria-pressed="false">Séta (belül)</button>
+   <button id="mVR" hidden title="Meta Quest 3: belépés a házba valódi méretben">VR</button>
+  </div>
+  <button id="twinBtn" class="wide" hidden title="A most látható állapot letöltése GLB-ként (ZIP), Twinmotionba importálható">Export Twinmotionhoz</button>
+  <h2>Rétegek</h2>
+  <div id="layers"></div>
+  <h2>Nézőpontok</h2>
+  <div class="views" id="views"></div>
+  <h2>Szerkesztés és visszajelzés</h2>
+  <div class="tools">
+   <button id="eToggle" aria-pressed="false">Tárgyak szerkesztése</button>
+   <button id="snapBtn">Pillanatkép + rajz</button>
+   <button id="pinBtn" aria-pressed="false">Megjegyzés a modellre</button>
+  </div>
+  <div id="eTools" hidden>
+   <div class="tools">
+    <button id="eMove" aria-pressed="true">Mozgatás (M)</button><button id="eRot" aria-pressed="false">Forgatás (R)</button>
+    <button id="eUndo" title="Ctrl+Z">Vissza</button><button id="eRedo" title="Ctrl+Y">Előre</button>
+   </div>
+   <div class="opt"><label><input type="checkbox" id="eSnap" checked> Rács (5 cm, 15°)</label><label><input type="checkbox" id="eY"> Magasság is</label></div>
+   <div id="eSel" hidden><div id="eName"></div><div id="eInfo"></div>
+    <div class="tools"><button id="eDup">Duplikálás</button><button id="eDel">Törlés</button><button id="eReset">Visszaállítás</button></div>
+    <div class="tools"><button id="eGroup" title="Az Alt+kattintással kijelölt tárgyakból tartós csoport lesz">Csoportosítás</button><button id="eExplode" title="A csoport szétbontása önálló tárgyakra">Szétbontás</button></div></div>
+   <div class="row" style="margin-top:8px"><span>Kijelölhető: bútorok, fák, cserjék, sövény, paravánok, kerti tárgyak. Alt+kattintás (vagy Shift+kattintás): több tárgy együtt, közös forgáspont a csoport közepén.</span></div>
+  </div>
+  <div class="row" style="margin-top:8px"><b id="eCount">nincs változás</b></div>
+  <ul class="lst" id="eList"></ul>
+  <div class="tools"><button id="eSend" class="pri btn" disabled>Elküldés elbírálásra</button><button id="eAll" disabled>Mind visszaállítása</button></div>
+  <h2>Mérés</h2>
+  <div class="tools">
+   <button id="mDist" aria-pressed="false" title="Két pont távolsága">Mérőszalag</button>
+   <button id="mArea" aria-pressed="false" title="Pontok egymás után; az első pontra vagy dupla kattintással zárul">Terület</button>
+   <button id="mLvl" aria-pressed="false" title="Két pont magasságkülönbsége">Szintkülönbség</button>
+   <button id="mClear">Mérések törlése</button>
+  </div>
+  <div class="row" id="mInfo" style="margin-top:6px">Kattints a modell felületére. Esc: aktuális mérés elvetése.</div>
+  <h2>Pillanatképek</h2>
+  <ul class="lst" id="shotList"></ul>
+  <h2>Megjegyzések</h2>
+  <ul class="lst" id="pinList"></ul>
+  <div class="row" id="sharedNote" style="margin-top:6px">A változások ebben a böngészőben mentődnek.</div>
+  <h2>Napállás</h2>
+  <div class="row"><span>Hónap</span><span id="monv">július</span></div>
+  <input type="range" id="mon" min="1" max="12" step="1" value="7" aria-label="Hónap">
+  <div class="row"><span>Időpont (helyi idő)</span><span id="sunv">15:00</span></div>
+  <input type="range" id="sun" min="4" max="22" step="0.25" value="15" aria-label="Napállás (óra)">
+  <div class="row" id="sunw"></div>
+  <div class="note"><b>Források:</b> ARCHITECT v11h tervcsomag (7,00 × 12,30 m, gerinc +6,85; ET-1 portál 200 széles szélfogó oldalfallal; W-03 100×220; lépcső 10 × 25,5; emeleti fürdő 30 cm-rel nyugatabbra, B-07 gardróbajtó; előtér fülke paddal; tetőterasz pálcás korláttal), GARDENER KT-02 v9.5 (jóváhagyva: L-konyha pergola nélkül, 60×60 járólap, déli fa terasz + wellness, vízlépcső, partvédő betonsáv), DESIGNER végleges nappali (L kanapé ágyrésszel, 2 forgó fotel, kávésarok) és anyagok (Jøtul F 165, mikrocement kályhafal, tölgy hatású HPL pult, NCS S 6020-G10Y ágyfal, palackzöld zuhanyfal).
+  <b>Terep</b> (KT-02 v9.5): víz −1,32, partvédő betonsáv a vízoldalon (teteje −0,75), a vízlépcső előtt megszakad, a szomszédokra is átmegy; a ny-i szomszéd partja −0,75 · ház és északi terasz +0,30 · 6 lépcsős szint 15 cm-es fokokkal (+0,15 … −0,60), fokonként LED-szalag · bográcsozó −0,15 · napozóterasz és stég −0,75 · Holt-Körös kanyarulat a túlparti fasorral.
+  Anyagok, bútorok, szomszédok és a túlpart jelzésszerűek; nem kiviteli terv.</div>
+ </div>
+</aside>
+<div id="pins"></div><div id="meas"></div>
+<div id="toast" role="status" hidden></div>
+<div id="snapOv" hidden role="dialog" aria-label="Pillanatkép">
+ <div id="snapTools">
+  <button class="btn" data-t="pen" aria-pressed="true">Toll</button><button class="btn" data-t="arrow" aria-pressed="false">Nyíl</button>
+  <button class="btn" data-t="rect" aria-pressed="false">Keret</button><button class="btn" data-t="ell" aria-pressed="false">Ellipszis</button>
+  <button class="btn" data-t="text" aria-pressed="false">Felirat</button>
+  <button class="btn" data-c="#e5484d" aria-pressed="true" aria-label="Piros"></button><button class="btn" data-c="#f5d90a" aria-pressed="false" aria-label="Sárga"></button>
+  <button class="btn" data-c="#3dd68c" aria-pressed="false" aria-label="Zöld"></button><button class="btn" data-c="#ffffff" aria-pressed="false" aria-label="Fehér"></button>
+  <button class="btn" id="snapUndo">Vissza</button><button class="btn" id="snapClear">Rajz törlése</button>
+ </div>
+ <div id="snapWrap"><canvas id="snapCv"></canvas><canvas id="drawCv"></canvas></div>
+ <div id="snapForm">
+  <input id="snapTitle" maxlength="200" placeholder="Cím (pl. Nappali – kanapé a fal mellé)">
+  <textarea id="snapText" maxlength="4000" placeholder="Megjegyzés, kérés a MANAGER-nek és az agenteknek"></textarea>
+  <div id="snapActs"><button class="btn" id="snapClose">Mégse</button><button class="btn" id="snapDl">Letöltés (PNG)</button><button class="btn pri" id="snapSend">Küldés elbírálásra</button></div>
+ </div>
+</div>
+<div id="compass" title="Észak"><svg viewBox="-30 -30 60 60" aria-hidden="true"><g id="needle"><path d="M0-24 7 0H-7Z" fill="#c99a62"/><path d="M0 24 7 0H-7Z" fill="#6b7470"/><text y="-10" text-anchor="middle" font-size="10" font-weight="700" fill="#1b1f21" font-family="Manrope">É</text></g></svg></div>
+<div id="help">Bal egérgomb: forgatás · jobb: eltolás · görgő: nagyítás · kattintás ablakra/ajtóra: nyit/zár</div>
+<div id="pad" aria-label="Séta irányítás"><button class="u" data-k="f" aria-label="Előre">▲</button><button class="l" data-k="l" aria-label="Balra">◀</button><button class="d" data-k="b" aria-label="Hátra">▼</button><button class="r" data-k="r" aria-label="Jobbra">▶</button></div>
+
+<script type="module">
+import * as THREE from './lib3d.js';
+const {OrbitControls, GLTFLoader, Sky, computeBoundsTree, acceleratedRaycast} = THREE;
+{
+THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
+THREE.Mesh.prototype.raycast = acceleratedRaycast;
+const $ = id => document.getElementById(id);
+const store = {get(k, d){try{const v = localStorage.getItem('tlh3d.' + k); return v === null ? d : JSON.parse(v);}catch(e){return d;}},
+               set(k, v){try{localStorage.setItem('tlh3d.' + k, JSON.stringify(v));}catch(e){}}};
+
+// ---- rétegek (a modell objektumai a 'tags' címkéikkel; látható, ha minden címkéje be van kapcsolva)
+const LAYERS = [
+ ['teto', 'Tető', 'héjazat, napelemek, tetőfelépítmény'],
+ ['emelet', 'Emelet', 'falak, födém, emeleti bútorok'],
+ ['butor', 'Bútorok', 'L kanapé, étkező, szobák, fürdők'],
+ ['kert', 'Kert', 'teraszok, stég, kinti konyha, wellness, kerti épület'],
+ ['fak', 'Fák', 'megtartott fák, csüngő körte, partmenti fák'],
+ ['kornyezet', 'Környezet', 'szomszédok, túlpart, távoli fák'],
+ ['feliratok', 'Feliratok', 'helyiségnevek, kerti elemek'],
+];
+const on = Object.assign({teto: true, emelet: true, butor: true, kert: true, fak: true, kornyezet: true, feliratok: false}, store.get('layers', {}));
+$('layers').innerHTML = LAYERS.map(([id, t, s]) => `<label class="lay"><input type="checkbox" id="L_${id}" ${on[id] ? 'checked' : ''}><span>${t}<small>${s}</small></span></label>`).join('');
+
+// ---- nézőpontok (ház-lokális m: x nyugat→kelet, y fel, z észak→dél; ház ±0,00 = terep a háznál)
+const VIEWS = [
+ ['madartavlat', 'Madártávlat', 'o', [20, 27, 44], [2, 0, -6]],
+ ['viz-madar', 'Madártávlat a víz felől', 'o', [-24, 22, -42], [3, 0, -2]],
+ ['vizrol', 'A víz felől', 'o', [3.6, 0.6, -36], [3.5, 2.2, 2]],
+ ['tulpart', 'A túlpartról', 'o', [-2, 1.8, -47.2], [3.5, 1.5, 2]],
+ ['bejarat', 'Bejárat (délnyugat)', 'o', [-1.9, 1.75, 15.2], [-0.2, 1.5, 7.6]],
+ ['deli-kert', 'Déli kert, wellness', 'o', [-2.5, 6.5, 28], [5, 0.8, 14]],
+ ['alaprajz', 'Földszint felülről', 'o', [3.5, 17, 9.5], [3.5, 0, 6.2], {teto: false, emelet: false}],
+ ['nappali', 'Nappali, kályha', 'w', [3.1, 0.7, 1.95], [6.3, 1.4, 5.6]],
+ ['konyha', 'Konyha, étkező', 'w', [5.3, 0.7, 6.7], [1.0, 1.7, 2.0]],
+ ['halo', 'Hálószoba', 'w', [5.5, 3.45, 4.1], [2.4, 4.0, 1.0]],
+ ['tetoterasz', 'Tetőterasz', 'w', [3.3, 3.45, 11.3], [3.8, 1.9, 24]],
+ ['parti-terasz', 'Napozóterasz, kilátás', 'w', [2.0, -0.75, -13.2], [30, 0.3, -60]],
+ ['steg', 'Stég', 'w', [0.2, -0.75, -17.4], [3.5, 1.8, 4]],
+ ['bogracs', 'Bográcsozó', 'w', [-2.4, -0.15, -9.2], [3.5, 1.6, 2]],
+];
+$('views').innerHTML = VIEWS.map(v => `<button data-v="${v[0]}" class="${v[2] === 'w' ? 'in' : ''}">${v[1]}</button>`).join('');
+
+const LABELS = [
+ ['0.01 Nappali, étkező, konyha', 3.5, 1.8, 4.2, 'emelet0'], ['0.02 Vendégszoba', 5.2, 1.8, 9.9, 'emelet0'], ['0.03 Fürdő', 1.3, 1.8, 10.6, 'emelet0'],
+ ['0.04 Előtér', 1.1, 1.8, 8.6, 'emelet0'], ['0.05 Gépészet', 3.0, 1.8, 10.4, 'emelet0'], ['0.06 Tornác', 3.5, 1.3, 0.75, ''],
+ ['1.01 Háló', 3.5, 4.7, 3.0, 'emelet'], ['1.02 Gardrób', 5.8, 4.7, 6.0, 'emelet'], ['1.03 Fürdő', 3.6, 4.7, 6.0, 'emelet'],
+ ['1.04 Előtér', 1.5, 4.7, 6.6, 'emelet'], ['1.05 Szoba', 3.5, 4.7, 9.3, 'emelet'], ['1.06 Loggia', 3.5, 4.3, 0.7, 'emelet'],
+ ['1.07 Tetőterasz', 3.5, 4.3, 11.6, ''],
+ ['Stég', 0.3, -0.2, -16.3, 'kert', 1], ['Lépcsős teraszok', 2.6, 0.4, -7.0, 'kert', 1], ['Bográcsozó', -0.4, 0.7, -6.4, 'kert', 1],
+ ['Napozóterasz', 1.4, -0.3, -12.6, 'kert', 1], ['Öreg fűz', 7.1, 6.0, -13.8, 'kert', 1], ['Lucfenyő (F9)', 1.9, 9.0, 32.6, 'kert', 1],
+ ['Kinti konyha (L)', -1.4, 1.6, -3.0, 'kert', 1], ['Fűszerkert', -2.85, 1.2, 2.5, 'kert', 1], ['Déli terasz', 2.6, 0.8, 13.6, 'kert', 1],
+ ['Wellness (jakuzzi)', 6.3, 1.6, 16.7, 'kert', 1], ['Kerti épület (szauna, tároló)', 6.1, 3.2, 22.3, 'kert', 1],
+ ['Hőszivattyú', 7.6, 1.4, 11.4, 'kert', 1], ['Parkoló', 5.8, 0.6, 43.1, 'kert', 1], ['Holt-Körös', 12, -1.0, -32, '', 1],
+];
+const labEls = LABELS.map(l => {const e = document.createElement('span'); e.textContent = l[0]; if (l[5]) e.className = 'g'; $('labels').appendChild(e); return e;});
+
+// ---- renderer, jelenet
+const view = $('view');
+const renderer = new THREE.WebGLRenderer({antialias: true, powerPreference: 'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.8;
+view.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.05, 2500);
+camera.position.set(20, 27, 44);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(2, 0, -6); controls.enableDamping = true; controls.dampingFactor = 0.08;
+controls.minDistance = 1.5; controls.maxDistance = 320; controls.maxPolarAngle = Math.PI * 0.53;
+controls.update();
+// v4: „a körbejárás néha nem működik” – beragadt (elveszett pointerup) mutatók törlése, repülés megszakítása húzáskor
+function orbitReset(){ const c = controls; if (c._pointers && c._pointers.length){ for (const id of c._pointers) try { renderer.domElement.releasePointerCapture(id); } catch (e) {}
+  c._pointers.length = 0; c._pointerPositions = {}; const d = renderer.domElement.ownerDocument; d.removeEventListener('pointermove', c._onPointerMove); d.removeEventListener('pointerup', c._onPointerUp); } c.state = -1; }
+renderer.domElement.addEventListener('pointerdown', e => { if (mode !== 'orbit') return; fly = null; if (e.pointerType === 'mouse' && controls._pointers && controls._pointers.length) orbitReset(); }, true);
+renderer.domElement.addEventListener('wheel', () => { fly = null; }, {capture: true, passive: true});
+addEventListener('blur', orbitReset); document.addEventListener('visibilitychange', orbitReset);
+
+const sky = new Sky(); sky.scale.setScalar(4000); scene.add(sky);
+const su = sky.material.uniforms; su.turbidity.value = 5; su.rayleigh.value = 1.4; su.mieCoefficient.value = 0.004; su.mieDirectionalG.value = 0.8;
+const sunL = new THREE.DirectionalLight(0xfff1dc, 3.2);
+sunL.castShadow = true; sunL.shadow.mapSize.set(4096, 4096);
+Object.assign(sunL.shadow.camera, {left: -42, right: 42, top: 42, bottom: -42, near: 1, far: 260});
+sunL.shadow.bias = -0.0004; sunL.shadow.normalBias = 0.03;
+scene.add(sunL, sunL.target);
+const hemi = new THREE.HemisphereLight(0xeeeae2, 0x56583f, 0.35); scene.add(hemi);
+scene.fog = new THREE.Fog(0xd4dde0, 260, 1700);
+const pmrem = new THREE.PMREMGenerator(renderer);
+let envRT = null;
+const CENTER = new THREE.Vector3(3.5, 0, 10);
+const HONAP = ['január', 'február', 'március', 'április', 'május', 'június', 'július', 'augusztus', 'szeptember', 'október', 'november', 'december'];
+const LAT = 46.86, LON = 20.55;   // Szarvas
+function sunPos(month, h){
+ // a hónap 15-e; helyi idő (márc. végétől okt. végéig nyári időszámítás, UTC+2, egyébként UTC+1)
+ const R = Math.PI / 180, doy = [15, 46, 74, 105, 135, 166, 196, 227, 258, 288, 319, 349][month - 1];
+ const B = 2 * Math.PI * (doy - 81) / 364, eot = 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B);
+ const dec = 23.44 * Math.sin(2 * Math.PI * (284 + doy) / 365) * R, tz = (month >= 4 && month <= 10) ? 2 : 1;
+ const H = 15 * (h - tz + LON / 15 + eot / 60 - 12) * R, lat = LAT * R;
+ const el = Math.asin(Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(H));
+ const az = Math.atan2(Math.sin(H), Math.cos(H) * Math.sin(lat) - Math.tan(dec) * Math.cos(lat)) + Math.PI;   // északtól, óramutató szerint
+ return {el, az};
+}
+function fmt(h){ const hh = Math.floor(h), mm = Math.round((h - hh) * 60); return `${hh}:${String(mm).padStart(2, '0')}`; }
+function setSun(){
+ const month = +$('mon').value, h = +$('sun').value, {el, az} = sunPos(month, h);
+ const d = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el));
+ su.sunPosition.value.copy(d);
+ sunL.position.copy(CENTER).addScaledVector(d, 150); sunL.target.position.copy(CENTER);
+ const low = THREE.MathUtils.clamp(el / 0.35, 0, 1), day = THREE.MathUtils.clamp((el + 0.1) / 0.15, 0, 1);
+ sunL.color.setRGB(1, 0.78 + 0.2 * low, 0.6 + 0.32 * low); sunL.intensity = el > 0 ? 1.2 + 2.2 * low : 0; sunL.castShadow = el > 0.01;
+ hemi.intensity = 0.16 + 0.22 * day + 0.12 * low; hemi.color.setRGB(0.55 + 0.38 * day, 0.62 + 0.3 * day, 0.85 + 0.08 * day);
+ scene.fog.color.setRGB(0.12 + 0.71 * day, 0.14 + 0.73 * day, 0.2 + 0.68 * day);
+ const e = pmrem.fromScene(skyOnly, 0.04); if (envRT) envRT.dispose(); envRT = e; scene.environment = e.texture; scene.environmentIntensity = 0.14;
+ renderer.toneMappingExposure = 0.8 + 1.4 * (1 - day);
+ $('monv').textContent = HONAP[month - 1]; $('sunv').textContent = fmt(h);
+ // napkelte, napnyugta a hónap 15-én (percenkénti keresés)
+ let rise = null, set = null;
+ for (let t = 3; t <= 23; t += 1 / 60){ const up = sunPos(month, t).el > -0.0145; if (up && rise === null) rise = t; if (!up && rise !== null && set === null) set = t; }
+ $('sunw').textContent = `napkelte ${fmt(rise)} · napnyugta ${fmt(set)} · magasság ${Math.round(el / Math.PI * 180)}°`;
+}
+const skyOnly = new THREE.Scene(); const sky2 = new Sky(); sky2.scale.setScalar(4000); sky2.material = sky.material; skyOnly.add(sky2);
+
+// ---- modell betöltése (folyamatjelzővel)
+const meshes = [];
+let modelItems = [null], editor = null;
+const frameHooks = [];
+async function loadModel(){
+ const res = await fetch('model.json');
+ const total = +res.headers.get('Content-Length') || 0; const reader = res.body.getReader(); const chunks = []; let got = 0;
+ for (;;){ const {done, value} = await reader.read(); if (done) break; chunks.push(value); got += value.length;
+  $('ltxt').textContent = `${(got / 1048576).toFixed(1)} MB${total ? ' / ' + (total / 1048576).toFixed(1) + ' MB' : ''}`;
+  $('lbar').style.width = (total ? 100 * got / total : Math.min(95, got / 60000)) + '%'; }
+ const buf = new Uint8Array(got); let o = 0; for (const c of chunks){ buf.set(c, o); o += c.length; }
+ // glTF JSON beágyazott bufferrel → GLB a memóriában (a data: URI letöltését a néző tilthatja)
+ $('ltxt').textContent = 'Feldolgozás…';
+ const json = JSON.parse(new TextDecoder().decode(buf));
+ const b64 = json.buffers[0].uri.slice(json.buffers[0].uri.indexOf(',') + 1); delete json.buffers[0].uri;
+ const bstr = atob(b64), bin = new Uint8Array(bstr.length); for (let i = 0; i < bstr.length; i++) bin[i] = bstr.charCodeAt(i);
+ let jb = new TextEncoder().encode(JSON.stringify(json)); const jpad = (4 - jb.length % 4) % 4, bpad = (4 - bin.length % 4) % 4;
+ const jl = jb.length + jpad, bl = bin.length + bpad, glb = new Uint8Array(12 + 8 + jl + 8 + bl), dv = new DataView(glb.buffer);
+ dv.setUint32(0, 0x46546C67, true); dv.setUint32(4, 2, true); dv.setUint32(8, glb.length, true);
+ dv.setUint32(12, jl, true); dv.setUint32(16, 0x4E4F534A, true); glb.set(jb, 20); glb.fill(32, 20 + jb.length, 20 + jl);
+ dv.setUint32(20 + jl, bl, true); dv.setUint32(24 + jl, 0x004E4942, true); glb.set(bin, 28 + jl);
+ const gltf = await new GLTFLoader().parseAsync(glb.buffer, '');
+ gltf.scene.traverse(m => {
+  if (!m.isMesh) return;
+  const tags = (m.userData.tags || (m.parent && m.parent.userData.tags) || 'haz').split('+');
+  const mat = m.userData.mat || (m.parent && m.parent.userData.mat) || m.material.name;
+  m.userData.tags = tags; m.userData.mat = mat;
+  const mt = m.material;
+  if (mat === 'glass' || mat === 'frosted'){ mt.transparent = true; mt.depthWrite = false; mt.side = THREE.DoubleSide; mt.roughness = mat === 'glass' ? 0.04 : 0.35; mt.metalness = 0; mt.envMapIntensity = 1.2; m.renderOrder = 2; }
+  if (mat === 'water'){ m.material = new THREE.MeshStandardMaterial({color: 0x2c4a40, roughness: 0.07, metalness: 0.05, envMapIntensity: 1.0}); }
+  if (mat.startsWith('leaf') || mat === 'plant' || mat === 'hedge') mt.flatShading = true, mt.needsUpdate = true;
+  const big = tags.includes('terep') || mat === 'water' || mat === 'field';
+  m.castShadow = !big && mat !== 'glass' && mat !== 'frosted'; m.receiveShadow = true;
+  m.userData.solid = !(mat === 'glass' || mat === 'frosted' || mat.startsWith('leaf') || mat === 'water' || mat === 'lampw' || mat === 'rug' || mat === 'fire');
+  m.geometry.computeBoundsTree();
+  meshes.push(m);
+ });
+ scene.add(gltf.scene);
+ modelItems = (gltf.asset && gltf.asset.extras && gltf.asset.extras.items) || [null];
+ applyLayers();
+ $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 700);
+}
+
+function applyLayers(){
+ for (const m of meshes) m.visible = !m.userData.deleted && m.userData.tags.every(t => on[t] !== false);
+ store.set('layers', on);
+}
+for (const [id] of LAYERS) $('L_' + id).addEventListener('change', e => { on[id] = e.target.checked; applyLayers(); });
+function setLayer(id, v){ on[id] = v; $('L_' + id).checked = v; }
+
+// ---- mód: körbejárás / séta
+let mode = 'orbit';
+const player = {feet: new THREE.Vector3(), yaw: 0, pitch: 0, vy: 0};
+const EYE = 1.62;
+const isTouch = matchMedia('(pointer: coarse)').matches;
+if (isTouch) document.body.classList.add('touch');
+function setMode(m){
+ mode = m; document.body.classList.toggle('walk', m === 'walk');
+ $('mOrbit').setAttribute('aria-pressed', m === 'orbit'); $('mWalk').setAttribute('aria-pressed', m === 'walk');
+ controls.enabled = m === 'orbit';
+ if (m === 'walk'){
+  if (!player.placed) placePlayer([6.2, 0.7, 1.95], [3.4, 1.5, 6.9]);
+  $('help').textContent = isTouch ? 'Húzás: körülnézés · nyilak: járás' : 'W A S D / nyilak: járás · egérhúzás: körülnézés · Shift: gyorsabb · kattintás ablakra/ajtóra: nyit/zár';
+ } else {
+  const f = new THREE.Vector3(); camera.getWorldDirection(f);
+  controls.target.copy(camera.position).addScaledVector(f, 6); controls.update();
+  $('help').textContent = isTouch ? 'Egy ujj: forgatás · két ujj: nagyítás, eltolás' : 'Bal egérgomb: forgatás · jobb: eltolás · görgő: nagyítás · kattintás ablakra/ajtóra: nyit/zár';
+ }
+}
+function placePlayer(p, look){
+ player.feet.set(p[0], p[1], p[2]); player.placed = true;
+ const dx = look[0] - p[0], dz = look[2] - p[2], dy = look[1] - (p[1] + EYE);
+ player.yaw = Math.atan2(-dx, -dz); player.pitch = Math.atan2(dy, Math.hypot(dx, dz));
+ snapFloor(true); syncCam();
+}
+$('mOrbit').onclick = () => setMode('orbit');
+$('mWalk').onclick = () => setMode('walk');
+
+const ray = new THREE.Raycaster(); ray.firstHitOnly = true;
+const DOWN = new THREE.Vector3(0, -1, 0);
+function solids(){ return meshes.filter(m => m.visible && m.userData.solid); }
+function snapFloor(force, dt = 0){
+ ray.set(new THREE.Vector3(player.feet.x, player.feet.y + 0.37, player.feet.z), DOWN); ray.far = 60;
+ const h = ray.intersectObjects(solids(), false)[0];
+ if (!h) return;
+ const y = h.point.y;
+ if (force || y >= player.feet.y) player.feet.y = y;
+ else player.feet.y = Math.max(y, player.feet.y - 7 * dt);
+}
+function hit1(o, d, far, ss){ ray.set(o, d); ray.far = far; return ray.intersectObjects(ss, false)[0]; }
+function tryMove(dir, dist){
+ // fej- és derékmagasságban akadály = megáll; bokamagasságban lépcsőfok (≤ 36 cm) = fellép rá
+ const ss = solids(), f = player.feet, R = 0.24;
+ for (const hh of [0.55, 1.0, 1.55]) if (hit1(new THREE.Vector3(f.x, f.y + hh, f.z), dir, dist + R, ss)) return false;
+ const lo = hit1(new THREE.Vector3(f.x, f.y + 0.06, f.z), dir, dist + R, ss);
+ if (!lo) return true;
+ const pr = lo.point.clone().addScaledVector(dir, 0.04); pr.y = f.y + 0.5;
+ const top = hit1(pr, DOWN, 0.6, ss);
+ if (!top || top.point.y - f.y > 0.36) return false;
+ f.y = top.point.y; return true;
+}
+function syncCam(){
+ camera.position.set(player.feet.x, player.feet.y + EYE, player.feet.z);
+ camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ');
+}
+const keys = new Set();
+addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' && e.target.type !== 'checkbox') return; keys.add(e.code); if (mode === 'walk' && e.code.startsWith('Arrow')) e.preventDefault(); });
+addEventListener('keyup', e => keys.delete(e.code));
+addEventListener('blur', () => keys.clear());
+for (const b of document.querySelectorAll('#pad button')){
+ const k = 'Pad' + b.dataset.k;
+ b.addEventListener('pointerdown', e => { e.preventDefault(); keys.add(k); b.setPointerCapture(e.pointerId); });
+ for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => keys.delete(k));
+}
+let drag = null;
+renderer.domElement.addEventListener('pointerdown', e => { if (mode !== 'walk' || (editor && editor.gizmoHot())) return; drag = {x: e.clientX, y: e.clientY, id: e.pointerId}; renderer.domElement.setPointerCapture(e.pointerId); });
+renderer.domElement.addEventListener('pointermove', e => {
+ if (!drag || e.pointerId !== drag.id) return;
+ const s = isTouch ? 0.006 : 0.0042;
+ player.yaw -= (e.clientX - drag.x) * s; player.pitch = THREE.MathUtils.clamp(player.pitch - (e.clientY - drag.y) * s, -1.35, 1.35);
+ drag.x = e.clientX; drag.y = e.clientY;
+});
+renderer.domElement.addEventListener('pointerup', () => drag = null);
+renderer.domElement.addEventListener('pointercancel', () => drag = null);
+renderer.domElement.addEventListener('dblclick', e => { // dupla kattintás: oda sétál / körbejárásban oda fókuszál
+ if (editor && editor.busy()) return;
+ const r = renderer.domElement.getBoundingClientRect();
+ const p = new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+ ray.setFromCamera(p, camera); ray.far = 2000;
+ const h = ray.intersectObjects(solids(), false)[0]; if (!h) return;
+ if (mode === 'orbit') flyTo(camera.position.clone().lerp(h.point, 0.35), h.point);
+ else { player.feet.set(h.point.x, h.point.y, h.point.z); snapFloor(true); }
+});
+
+function walkStep(dt){
+ const f = (keys.has('KeyW') || keys.has('ArrowUp') || keys.has('Padf')) - (keys.has('KeyS') || keys.has('ArrowDown') || keys.has('Padb'));
+ const s = (keys.has('KeyD') || keys.has('Padr')) - (keys.has('KeyA') || keys.has('Padl'));
+ const turn = (keys.has('ArrowLeft') ? 1 : 0) - (keys.has('ArrowRight') ? 1 : 0);
+ player.yaw += turn * 1.8 * dt;
+ if (f || s){
+  const sp = (keys.has('ShiftLeft') || keys.has('ShiftRight') ? 3.6 : 1.5) * dt;
+  const fw = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw)), rt = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
+  const mv = fw.multiplyScalar(f).add(rt.multiplyScalar(s)).normalize().multiplyScalar(sp);
+  for (const ax of ['x', 'z']){
+   const d = new THREE.Vector3(); d[ax] = Math.sign(mv[ax]); const dist = Math.abs(mv[ax]);
+   if (dist > 1e-5 && tryMove(d, dist)) player.feet[ax] += mv[ax];
+  }
+ }
+ snapFloor(false, dt);
+ syncCam();
+}
+
+// ---- nézőpontok, átúszás
+let fly = null;
+function flyTo(pos, tgt, dur = 1.1){ fly = {p0: camera.position.clone(), t0: controls.target.clone(), p1: new THREE.Vector3(...(pos.isVector3 ? pos.toArray() : pos)), t1: new THREE.Vector3(...(tgt.isVector3 ? tgt.toArray() : tgt)), t: 0, dur: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.01 : dur}; }
+function goView(id){
+ const v = VIEWS.find(x => x[0] === id); if (!v) return;
+ if (v[5]) for (const [k, val] of Object.entries(v[5])) setLayer(k, val); else if (v[0] !== 'alaprajz' && (!on.teto || !on.emelet) && v[2] === 'w'){ setLayer('emelet', true); }
+ applyLayers();
+ if (v[2] === 'w'){ setMode('walk'); placePlayer(v[3], v[4]); }
+ else { setMode('orbit'); flyTo(v[3], v[4]); }
+}
+$('views').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (location.hash === '#' + b.dataset.v) goView(b.dataset.v); else location.hash = b.dataset.v; });
+addEventListener('hashchange', () => goView(location.hash.slice(1)));
+
+$('sun').value = store.get('sun', 15); $('mon').value = store.get('mon', 7);
+let sunT = null;
+for (const id of ['sun', 'mon']) $(id).addEventListener('input', e => { store.set(id, +e.target.value); clearTimeout(sunT); sunT = setTimeout(setSun, 30); });
+$('toggle').onclick = () => { const c = $('panel').classList.toggle('closed'); $('toggle').setAttribute('aria-expanded', !c); };
+if (innerWidth < 700) { $('panel').classList.add('closed'); $('toggle').setAttribute('aria-expanded', 'false'); }
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+
+// ---- feliratok, iránytű, renderhurok
+const tmp = new THREE.Vector3(), fwd = new THREE.Vector3();
+function drawLabels(){
+ const show = on.feliratok;
+ LABELS.forEach((l, i) => {
+  const e = labEls[i], c = l[4];
+  let vis = show && mode === 'orbit' && (c === 'emelet0' ? !on.emelet : c === 'emelet' ? on.emelet && !on.teto : c === 'kert' ? on.kert : true);
+  if (vis){ tmp.set(l[1], l[2], l[3]).project(camera); vis = tmp.z < 1 && Math.abs(tmp.x) < 1.05 && Math.abs(tmp.y) < 1.05;
+   if (vis){ e.style.left = ((tmp.x + 1) / 2 * innerWidth) + 'px'; e.style.top = ((1 - tmp.y) / 2 * innerHeight) + 'px'; } }
+  e.style.display = vis ? 'block' : 'none';
+ });
+}
+const timer = new THREE.Timer(); timer.connect(document);
+let vrTick = null;
+renderer.setAnimationLoop(() => {
+ timer.update(); const dt = Math.min(0.05, timer.getDelta());
+ if (vrTick && renderer.xr.isPresenting){ vrTick(dt); for (const f of frameHooks) f(dt); renderer.render(scene, camera); return; }
+ if (fly){ fly.t += dt / fly.dur; const k = fly.t >= 1 ? 1 : 0.5 - 0.5 * Math.cos(Math.PI * fly.t);
+  camera.position.lerpVectors(fly.p0, fly.p1, k); controls.target.lerpVectors(fly.t0, fly.t1, k); if (fly.t >= 1) fly = null; }
+ if (mode === 'walk') walkStep(dt); else { if (!(editor && editor.tcDragging())) controls.enabled = true; controls.update(); }
+ camera.getWorldDirection(fwd);
+ $('needle').setAttribute('transform', `rotate(${(-Math.atan2(fwd.x, -fwd.z) * 180 / Math.PI).toFixed(1)})`);
+ drawLabels();
+ for (const f of frameHooks) f(dt);
+ renderer.render(scene, camera);
+});
+setSun();
+loadModel().then(async () => {
+  // v4.0: a 100 m-es fakörön kívüli, korona nélkül maradt törzsek kiszűrése (a buildben a törzsek egy közös objektumban vannak)
+  for (const m of meshes){ if (m.userData.mat !== 'bark' || !m.geometry.index) continue; const g = m.geometry, ix = g.index, P = g.attributes.position, keep = [];
+   for (let t = 0; t < ix.count; t += 3){ const a = ix.getX(t); if (Math.hypot(P.getX(a) - 3.5, P.getZ(a) - 6.15) <= 100) keep.push(a, ix.getX(t + 1), ix.getX(t + 2)); }
+   if (keep.length < ix.count){ g.setIndex(keep); g.computeBoundsTree && g.computeBoundsTree(); } }
+  if (location.hash.length > 1) goView(location.hash.slice(1));
+  const {initEditor} = await import('./edit.js');
+  editor = initEditor({scene, camera, renderer, controls, meshes, applyLayers, store, $, on, setLayer, items: modelItems, modelVer: 'v43',
+   getMode: () => mode, onFrame: f => frameHooks.push(f),
+   goCam: (pos, tgt, cam) => { if (cam && cam.layers){ for (const [k, v] of Object.entries(cam.layers)) if (k in on) setLayer(k, v); applyLayers(); }
+    if (cam && cam.mode === 'walk'){ setMode('walk'); placePlayer([pos.x, pos.y - EYE, pos.z], [tgt.x, tgt.y, tgt.z]); } else { setMode('orbit'); flyTo(pos, tgt); } }});
+  window.__lh.editor = editor; window.__lh.items = modelItems;
+  // ---- v4.2: nyílászárók nyitása/zárása kattintásra (az 'op' adattal jelölt szárnyak)
+  const OPS = new Map(); for (const it of (modelItems || [])) if (it && it.op) OPS.set(it.id, it);
+  const opS = new Map(), ease = t => t * t * (3 - 2 * t);
+  const opApply = (id, t) => { const it = OPS.get(id), g = editor.extract(id); if (!g) return; const o = it.op, piv = g.userData.pivot, e = ease(t);
+   const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(...o.ax), o.a * e), h = new THREE.Vector3(...o.h);
+   const p = piv.clone().sub(h).applyQuaternion(q).add(h); if (o.T) p.add(new THREE.Vector3(...o.T).multiplyScalar(e));
+   g.position.copy(p); g.quaternion.copy(q); g.updateMatrixWorld(true); };
+  for (const [id, it] of OPS){ const t0 = it.op.init ? 1 : 0; opS.set(id, {t: t0, target: t0}); if (t0) opApply(id, t0); }
+  const opToggle = id => { const it = OPS.get(id); const ids = it.op.grp ? [...OPS.values()].filter(x => x.op.grp === it.op.grp).map(x => x.id) : [id];
+   const tgt = opS.get(id).target > 0.5 ? 0 : 1; ids.forEach((k, i) => { const s = opS.get(k); s.target = tgt; s.delay = it.op.k === 'fold' ? (tgt ? (8 - i) : i) * 0.06 : 0; }); };
+  frameHooks.push(dt => { for (const [id, s] of opS){ if (s.t === s.target) continue; if (s.delay > 0){ s.delay -= dt; continue; }
+   const d = s.target - s.t; s.t += Math.sign(d) * Math.min(Math.abs(d), dt / 0.9); opApply(id, s.t); } });
+  let opDown = null; const opRay = new THREE.Raycaster();
+  renderer.domElement.addEventListener('pointerdown', e => { opDown = {x: e.clientX, y: e.clientY, t: performance.now()}; }, true);
+  renderer.domElement.addEventListener('pointerup', e => {
+   if (!opDown || Math.hypot(e.clientX - opDown.x, e.clientY - opDown.y) > 5 || performance.now() - opDown.t > 500) return;
+   const bc = document.body.classList; if (bc.contains('editing') || bc.contains('measuring') || bc.contains('pinning')) return;
+   const r = renderer.domElement.getBoundingClientRect();
+   opRay.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), camera);
+   const hits = opRay.intersectObjects(meshes.filter(m => m.visible), false); if (!hits.length) return;
+   const h = hits[0]; let o = h.object, id = 0; while (o && !o.userData.itemKey && o.parent) o = o.parent;
+   if (o && o.userData.itemKey) id = o.userData.itemKey; else { const a = h.object.geometry.getAttribute('_obj'); if (a && h.face) id = Math.round(a.getX(h.face.a)); }
+   if (OPS.has(id)) opToggle(id); });
+  window.__lh.opToggle = opToggle; window.__lh.OPS = OPS; window.__lh.opS = opS;
+  // v4.4: VR mód (WebXR) – Meta Quest 3 beépített böngészője
+  try { const {initVR} = await import('./vr.js');
+   vrTick = initVR({THREE, renderer, scene, camera, meshes, solids, player, OPS, opToggle, btn: $('mVR'), toast: t => { const e = $('toast'); if (!e) return; e.textContent = t; e.hidden = false; clearTimeout(e._t); e._t = setTimeout(() => e.hidden = true, 6000); },
+    onEnter: () => document.body.classList.add('xr'), onExit: () => document.body.classList.remove('xr')});
+  } catch (e) { console.warn('VR', e); }
+  // v4.4: export Twinmotionhoz (a most látható, szerkesztett állapot GLB-ként, ZIP-ben)
+  try { const {initTwin} = await import('./twin.js');
+   initTwin({THREE, scene, meshes, editor, items: modelItems || [], btn: $('twinBtn'), toast: t => { const e = $('toast'); if (!e) return; e.textContent = t; e.hidden = false; clearTimeout(e._t); e._t = setTimeout(() => e.hidden = true, 7000); }});
+  } catch (e) { console.warn('TWIN', e); }
+ })
+ .catch(err => { console.error('LOADERR '+err.stack); $('ltxt') && ($('ltxt').textContent = 'A modell nem töltődött be: ' + err.message); });
+window.__lh = {goView, setLayer, applyLayers, on, camera, controls, player, setMode, meshes, keys, walkStep, flyTo};
+}
+</script>
+</body>
+</html>
