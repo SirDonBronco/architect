@@ -548,7 +548,7 @@ loadModel().then(async () => {
   window.__lh.opToggle = opToggle; window.__lh.OPS = OPS; window.__lh.opS = opS;
   // v4.4: VR mód (WebXR) – Meta Quest 3 beépített böngészője
   try { const {initVR} = await import('./vr.js');
-   vrTick = initVR({THREE, renderer, scene, camera, meshes, solids, player, OPS, opToggle, btn: $('mVR'), toast: t => { const e = $('toast'); if (!e) return; e.textContent = t; e.hidden = false; clearTimeout(e._t); e._t = setTimeout(() => e.hidden = true, 6000); },
+   vrTick = initVR({THREE, renderer, scene, camera, meshes, solids, player, OPS, opToggle, views: VIEWS, setLayer, applyLayers, on, btn: $('mVR'), toast: t => { const e = $('toast'); if (!e) return; e.textContent = t; e.hidden = false; clearTimeout(e._t); e._t = setTimeout(() => e.hidden = true, 6000); },
     onEnter: () => document.body.classList.add('xr'), onExit: () => document.body.classList.remove('xr')});
   } catch (e) { console.warn('VR', e); }
   // v4.4: export Twinmotionhoz (a most látható, szerkesztett állapot GLB-ként, ZIP-ben)
