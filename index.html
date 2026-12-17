@@ -109,7 +109,7 @@ body.pinning #view canvas,body.editing #view canvas{cursor:crosshair}
 <div id="labels"></div>
 <aside class="panel" id="panel">
  <h1>Tunde Lakehouse</h1>
- <div class="sub">Szarvas, Holt-Körös · ház v12 (7,00 × 12,30 m, FFL +0,70, csavart cölöp) · kert KT-02 v9.5.13 · belső DESIGNER v2 · 3D v4.3b · piros vonal = telekhatár</div>
+ <div class="sub">Szarvas, Holt-Körös · ház v12 (7,00 × 12,30 m, FFL +0,70, csavart cölöp) · kert KT-02 v9.5.13 · belső DESIGNER v2 · 3D v4.6 · piros vonal = telekhatár</div>
  <button id="toggle" aria-expanded="true">Panel</button>
  <div class="body">
   <h2>Mód</h2>
@@ -270,7 +270,7 @@ addEventListener('blur', orbitReset); document.addEventListener('visibilitychang
 const sky = new Sky(); sky.scale.setScalar(4000); scene.add(sky);
 const su = sky.material.uniforms; su.turbidity.value = 5; su.rayleigh.value = 1.4; su.mieCoefficient.value = 0.004; su.mieDirectionalG.value = 0.8;
 const sunL = new THREE.DirectionalLight(0xfff1dc, 3.2);
-sunL.castShadow = true; sunL.shadow.mapSize.set(4096, 4096);
+sunL.castShadow = true; sunL.shadow.mapSize.set(4096, 4096); sunL.shadow.radius = 3; sunL.shadow.blurSamples = 12;
 Object.assign(sunL.shadow.camera, {left: -42, right: 42, top: 42, bottom: -42, near: 1, far: 260});
 sunL.shadow.bias = -0.0004; sunL.shadow.normalBias = 0.03;
 scene.add(sunL, sunL.target);
@@ -301,7 +301,7 @@ function setSun(){
  sunL.color.setRGB(1, 0.78 + 0.2 * low, 0.6 + 0.32 * low); sunL.intensity = el > 0 ? 1.2 + 2.2 * low : 0; sunL.castShadow = el > 0.01;
  hemi.intensity = 0.16 + 0.22 * day + 0.12 * low; hemi.color.setRGB(0.55 + 0.38 * day, 0.62 + 0.3 * day, 0.85 + 0.08 * day);
  scene.fog.color.setRGB(0.12 + 0.71 * day, 0.14 + 0.73 * day, 0.2 + 0.68 * day);
- const e = pmrem.fromScene(skyOnly, 0.04); if (envRT) envRT.dispose(); envRT = e; scene.environment = e.texture; scene.environmentIntensity = 0.14;
+ const e = pmrem.fromScene(skyOnly, 0.04); if (envRT) envRT.dispose(); envRT = e; scene.environment = e.texture; scene.environmentIntensity = 0.2;
  renderer.toneMappingExposure = 0.8 + 1.4 * (1 - day);
  $('monv').textContent = HONAP[month - 1]; $('sunv').textContent = fmt(h);
  // napkelte, napnyugta a hónap 15-én (percenkénti keresés)
@@ -348,6 +348,7 @@ async function loadModel(){
   m.geometry.computeBoundsTree();
   meshes.push(m);
  });
+ try { const {applyDetail} = await import('./detail.js'); applyDetail(THREE, meshes); } catch (e) { console.warn('detail', e); }
  scene.add(gltf.scene);
  modelItems = (gltf.asset && gltf.asset.extras && gltf.asset.extras.items) || [null];
  applyLayers();
