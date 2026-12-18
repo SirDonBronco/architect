@@ -9,7 +9,10 @@ const KIND = {
  grass: [4, 1], field: [4, 1],
  oak: [5, 1], oakfurn: [5, 1], hpl_oak: [5, 1], birch: [5, 1], door: [5, 1],
  stone: [6, 1], stonest: [6, 1], concrete: [6, 0.6], gravel: [8, 1], gravel2: [8, 1], plinth: [6, 0.6], slab: [6, 0.8],
- render: [7, 1], wallin: [7, 1], soil: [8, 0.7]
+ render: [7, 1], wallin: [7, 1], soil: [8, 0.7],
+ // v4.8
+ teak: [5, 1], sandwall: [7, 1], oat: [7, 1], fencemesh: [9, 0.05], jute: [10, 0.012], wicker: [10, 0.02], rug: [10, 0.008],
+ linen: [11, 1], linensand: [11, 1], boucle: [11, 1], wool: [11, 1], ncs_green: [11, 1], sandcush: [11, 1], fabric2: [11, 1], greencord: [10, 0.006], bimini: [11, 1], boatdeck: [6, 0.5]
 };
 const GLSL = `
 varying vec3 vWP; varying vec3 vWN;
@@ -48,10 +51,21 @@ vec3 detailMul(vec3 P, vec3 N){
   m = 0.95 + 0.07 * fbm(uv * 3.0);
  } else if (uKind == 8){ // kavics, föld
   m = (0.75 + 0.4 * vn(P.xz * 38.0 / uSz)) * (0.9 + 0.15 * vn(P.xz * 4.0));
+ } else if (uKind == 10){ // fonat, juta, kord
+  vec2 g = uv / uSz; float w = sin(g.x * 3.1416) * sin(g.y * 3.1416);
+  m = 0.82 + 0.18 * abs(w) + 0.06 * (vn(uv * 40.0) - 0.5);
+ } else if (uKind == 11){ // textil: finom szövés és gyűrődés
+  m = (0.94 + 0.08 * fbm(uv * 9.0)) * (0.97 + 0.04 * sin(uv.x * 900.0) * sin(uv.y * 900.0));
  }
  return vec3(m);
 }
 `;
+// v4.8: drótfonat (rombusz 5 cm): a szálakon kívül eldobott pixel; távolról rácsos áttetszés
+const MESH = ` { vec3 aN = abs(normalize(vWN)); vec2 q = vec2(aN.x > aN.z ? vWP.z : vWP.x, vWP.y) / uSz;
+ vec2 d = vec2(q.x + q.y, q.x - q.y) * 0.7071; vec2 f = abs(fract(d) - 0.5); vec2 fw = fwidth(d);
+ float w = 0.06; float cov = max(smoothstep(w + fw.x, w, 0.5 - f.x), smoothstep(w + fw.y, w, 0.5 - f.y));
+ if (max(fw.x, fw.y) > 0.35){ float r = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453); if (r > 0.22) discard; }
+ else if (cov < 0.5) discard; } `;
 export function applyDetail(THREE, meshes){
  const done = new WeakSet();
  for (const m of meshes){
@@ -62,8 +76,9 @@ export function applyDetail(THREE, meshes){
    sh.vertexShader = 'varying vec3 vWP; varying vec3 vWN;\n' + sh.vertexShader.replace('#include <begin_vertex>',
     '#include <begin_vertex>\n vWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vWN = normalize(mat3(modelMatrix) * objectNormal);');
    sh.fragmentShader = GLSL + sh.fragmentShader.replace('#include <color_fragment>',
-    '#include <color_fragment>\n diffuseColor.rgb *= detailMul(vWP, normalize(vWN));');
+    '#include <color_fragment>\n' + (k[0] === 9 ? MESH : ' diffuseColor.rgb *= detailMul(vWP, normalize(vWN));'));
   };
+  if (k[0] === 9) mt.side = THREE.DoubleSide;
   mt.customProgramCacheKey = () => 'tlhd' + k[0] + '_' + k[1];
   mt.needsUpdate = true;
  }

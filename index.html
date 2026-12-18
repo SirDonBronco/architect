@@ -109,7 +109,7 @@ body.pinning #view canvas,body.editing #view canvas{cursor:crosshair}
 <div id="labels"></div>
 <aside class="panel" id="panel">
  <h1>Tunde Lakehouse</h1>
- <div class="sub">Szarvas, Holt-Körös · ház v12 (7,00 × 12,30 m, FFL +0,70, csavart cölöp) · kert KT-02 v9.5.13 · belső DESIGNER v2 · 3D v4.7 · piros vonal = telekhatár</div>
+ <div class="sub">Szarvas, Holt-Körös · ház v12 (7,00 × 12,30 m, FFL +0,70, csavart cölöp) · kert KT-02 v9.5.13 · belső DESIGNER v2 · 3D v4.8 · piros vonal = telekhatár</div>
  <button id="toggle" aria-expanded="true">Panel</button>
  <div class="body">
   <h2>Mód</h2>
@@ -247,14 +247,14 @@ const labEls = LABELS.map(l => {const e = document.createElement('span'); e.text
 
 // ---- renderer, jelenet
 const view = $('view');
-const renderer = new THREE.WebGLRenderer({antialias: true, powerPreference: 'high-performance'});
+const renderer = new THREE.WebGLRenderer({antialias: true, powerPreference: 'high-performance', logarithmicDepthBuffer: true});   // v4.8: villogás (z-fighting) ellen
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.8;
 view.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.05, 2500);
+const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.08, 2500);
 camera.position.set(20, 27, 44);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.target.set(2, 0, -6); controls.enableDamping = true; controls.dampingFactor = 0.08;
@@ -304,6 +304,7 @@ function setSun(){
  const e = pmrem.fromScene(skyOnly, 0.04); if (envRT) envRT.dispose(); envRT = e; scene.environment = e.texture; scene.environmentIntensity = 0.2;
  renderer.toneMappingExposure = 0.8 + 1.4 * (1 - day);
  $('monv').textContent = HONAP[month - 1]; $('sunv').textContent = fmt(h);
+ if (lightCtl) lightCtl.update(el * 180 / Math.PI, h);   // v4.8: napszakfüggő lámpák
  // napkelte, napnyugta a hónap 15-én (percenkénti keresés)
  let rise = null, set = null;
  for (let t = 3; t <= 23; t += 1 / 60){ const up = sunPos(month, t).el > -0.0145; if (up && rise === null) rise = t; if (!up && rise !== null && set === null) set = t; }
@@ -315,6 +316,7 @@ const skyOnly = new THREE.Scene(); const sky2 = new Sky(); sky2.scale.setScalar(
 const meshes = [];
 let modelItems = [null], editor = null;
 const frameHooks = [];
+let lightCtl = null;
 async function loadModel(){
  const res = await fetch('model.json');
  const total = +res.headers.get('Content-Length') || 0; const reader = res.body.getReader(); const chunks = []; let got = 0;
@@ -349,6 +351,8 @@ async function loadModel(){
   meshes.push(m);
  });
  try { const {applyDetail} = await import('./detail.js'); applyDetail(THREE, meshes); } catch (e) { console.warn('detail', e); }
+ for (const m of meshes) if (m.userData.mat === 'fencemesh'){ m.castShadow = false; m.userData.solid = false; }
+ try { const {initLights} = await import('./lights.js'); lightCtl = await initLights({THREE, scene, camera, meshes, frameHooks, renderer}); setSun(); } catch (e) { console.warn('lights', e); }
  scene.add(gltf.scene);
  modelItems = (gltf.asset && gltf.asset.extras && gltf.asset.extras.items) || [null];
  applyLayers();
@@ -517,6 +521,11 @@ loadModel().then(async () => {
    for (let t = 0; t < ix.count; t += 3){ const a = ix.getX(t); if (Math.hypot(P.getX(a) - 3.5, P.getZ(a) - 6.15) <= 100) keep.push(a, ix.getX(t + 1), ix.getX(t + 2)); }
    if (keep.length < ix.count){ g.setIndex(keep); g.computeBoundsTree && g.computeBoundsTree(); } }
   if (location.hash.length > 1) goView(location.hash.slice(1));
+  // v4.8: egyszeri javítás – a járólapok (kerti út) helyben tárolt elforgatása törlődik (egy lap ferdén maradt)
+  try { if (!store.get('fix.slabrot.v48', false)){ const ek = 'edits.v43', st = store.get(ek, null);
+   if (st && st.items){ for (const [id, it] of Object.entries(st.items)){ const inf = modelItems[+id]; if (inf && inf.fam === 'slab' && it.r){ it.r = 0; if (!it.del && !(it.p || []).some(x => Math.abs(x) > 1e-4)) delete st.items[id]; } }
+    for (const d of (st.dups || [])){ const inf = modelItems[d.src]; if (inf && inf.fam === 'slab') d.r = 0; } store.set(ek, st); }
+   store.set('fix.slabrot.v48', true); } } catch (e) { console.warn('slabfix', e); }
   const {initEditor} = await import('./edit.js');
   editor = initEditor({scene, camera, renderer, controls, meshes, applyLayers, store, $, on, setLayer, items: modelItems, modelVer: 'v43',
    getMode: () => mode, onFrame: f => frameHooks.push(f),
