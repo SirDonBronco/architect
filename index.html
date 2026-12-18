@@ -109,7 +109,7 @@ body.pinning #view canvas,body.editing #view canvas{cursor:crosshair}
 <div id="labels"></div>
 <aside class="panel" id="panel">
  <h1>Tunde Lakehouse</h1>
- <div class="sub">Szarvas, Holt-Körös · ház v12 (7,00 × 12,30 m, FFL +0,70, csavart cölöp) · kert KT-02 v9.5.13 · belső DESIGNER v2 · 3D v4.8 · piros vonal = telekhatár</div>
+ <div class="sub">Szarvas, Holt-Körös · ház v12 (7,00 × 12,30 m, FFL +0,70, csavart cölöp) · kert KT-02 v9.5.13 · belső DESIGNER v2 · 3D v4.8.1 · piros vonal = telekhatár</div>
  <button id="toggle" aria-expanded="true">Panel</button>
  <div class="body">
   <h2>Mód</h2>
@@ -247,10 +247,22 @@ const labEls = LABELS.map(l => {const e = document.createElement('span'); e.text
 
 // ---- renderer, jelenet
 const view = $('view');
-const renderer = new THREE.WebGLRenderer({antialias: true, powerPreference: 'high-performance', logarithmicDepthBuffer: true});   // v4.8: villogás (z-fighting) ellen
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const renderer = new THREE.WebGLRenderer({antialias: true, powerPreference: 'high-performance', reversedDepthBuffer: true, logarithmicDepthBuffer: true});   // v4.8.1: villogás ellen fordított mélységpuffer (ahol nincs, logaritmikus)
+// v4.8.1: teljesítmény – mozgás közben kisebb belső felbontás (Retinán 1,5), megálláskor éles; csak változáskor rajzol
+const PR_FULL = Math.min(devicePixelRatio, 2), PR_MOVE = Math.min(PR_FULL, 1.5);
+renderer.setPixelRatio(PR_FULL);
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;   // v4.8.1: árnyék csak a nap vagy tárgy változásakor
+// v4.8.1: rajzolás igény szerint
+let awakeUntil = 0, shadowFrames = 2, lastFull = 0, prNow = PR_FULL, stillSince = 0; const lastCam = new THREE.Matrix4(), lastProj = new THREE.Matrix4();
+const poke = (sec = 1.2) => { awakeUntil = Math.max(awakeUntil, performance.now() + sec * 1000); };
+const shadowDirty = (n = 3) => { shadowFrames = Math.max(shadowFrames, n); poke(); };
+for (const ev of ['pointerdown', 'wheel', 'keydown', 'keyup', 'touchstart']) addEventListener(ev, () => poke(), {capture: true, passive: true});
+addEventListener('pointermove', e => { const bc = document.body.classList; if (e.buttons || document.pointerLockElement || bc.contains('editing') || bc.contains('measuring') || bc.contains('pinning')) poke(); if (e.buttons && document.body.classList.contains('editing')) shadowDirty(2); }, {capture: true, passive: true});
+for (const ev of ['pointerup', 'change', 'input', 'resize']) addEventListener(ev, () => shadowDirty(3), {capture: true, passive: true});
+addEventListener('keydown', e => { if (!e.repeat && document.body.classList.contains('editing')) shadowDirty(3); }, true);
+let vrTick = null;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.8;
 view.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
@@ -305,6 +317,7 @@ function setSun(){
  renderer.toneMappingExposure = 0.8 + 1.4 * (1 - day);
  $('monv').textContent = HONAP[month - 1]; $('sunv').textContent = fmt(h);
  if (lightCtl) lightCtl.update(el * 180 / Math.PI, h);   // v4.8: napszakfüggő lámpák
+ shadowDirty(3);
  // napkelte, napnyugta a hónap 15-én (percenkénti keresés)
  let rise = null, set = null;
  for (let t = 3; t <= 23; t += 1 / 60){ const up = sunPos(month, t).el > -0.0145; if (up && rise === null) rise = t; if (!up && rise !== null && set === null) set = t; }
@@ -360,6 +373,7 @@ async function loadModel(){
 }
 
 function applyLayers(){
+ shadowDirty(3);
  for (const m of meshes) m.visible = !m.userData.deleted && m.userData.tags.every(t => on[t] !== false);
  store.set('layers', on);
 }
@@ -501,10 +515,11 @@ function drawLabels(){
  });
 }
 const timer = new THREE.Timer(); timer.connect(document);
-let vrTick = null;
 renderer.setAnimationLoop(() => {
  timer.update(); const dt = Math.min(0.05, timer.getDelta());
- if (vrTick && renderer.xr.isPresenting){ vrTick(dt); for (const f of frameHooks) f(dt); renderer.render(scene, camera); return; }
+ if (vrTick && renderer.xr.isPresenting){ vrTick(dt); for (const f of frameHooks) f(dt); renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera); return; }
+ const now = performance.now();
+ if (now > awakeUntil && !fly && !(mode === 'walk' && keys.size) && now - lastFull < 1000){ return; }   // nyugalomban nem rajzol (másodpercenként egyszer azért igen)
  if (fly){ fly.t += dt / fly.dur; const k = fly.t >= 1 ? 1 : 0.5 - 0.5 * Math.cos(Math.PI * fly.t);
   camera.position.lerpVectors(fly.p0, fly.p1, k); controls.target.lerpVectors(fly.t0, fly.t1, k); if (fly.t >= 1) fly = null; }
  if (mode === 'walk') walkStep(dt); else { if (!(editor && editor.tcDragging())) controls.enabled = true; controls.update(); }
@@ -512,7 +527,13 @@ renderer.setAnimationLoop(() => {
  $('needle').setAttribute('transform', `rotate(${(-Math.atan2(fwd.x, -fwd.z) * 180 / Math.PI).toFixed(1)})`);
  drawLabels();
  for (const f of frameHooks) f(dt);
- renderer.render(scene, camera);
+ camera.updateMatrixWorld();
+ const moved = !lastCam.equals(camera.matrixWorld) || !lastProj.equals(camera.projectionMatrix); lastCam.copy(camera.matrixWorld); lastProj.copy(camera.projectionMatrix);
+ if (moved){ poke(0.6); stillSince = now; }
+ const pr = (moved || now - stillSince < 200) ? PR_MOVE : PR_FULL;
+ if (pr !== prNow){ prNow = pr; renderer.setPixelRatio(pr); }
+ if (shadowFrames > 0){ renderer.shadowMap.needsUpdate = true; shadowFrames--; }
+ renderer.render(scene, camera); lastFull = now;
 });
 setSun();
 loadModel().then(async () => {
@@ -543,7 +564,7 @@ loadModel().then(async () => {
   const opToggle = id => { const it = OPS.get(id); const ids = it.op.grp ? [...OPS.values()].filter(x => x.op.grp === it.op.grp).map(x => x.id) : [id];
    const tgt = opS.get(id).target > 0.5 ? 0 : 1; ids.forEach((k, i) => { const s = opS.get(k); s.target = tgt; s.delay = it.op.k === 'fold' ? (tgt ? (8 - i) : i) * 0.06 : 0; }); };
   frameHooks.push(dt => { for (const [id, s] of opS){ if (s.t === s.target) continue; if (s.delay > 0){ s.delay -= dt; continue; }
-   const d = s.target - s.t; s.t += Math.sign(d) * Math.min(Math.abs(d), dt / 0.9); opApply(id, s.t); } });
+   const d = s.target - s.t; s.t += Math.sign(d) * Math.min(Math.abs(d), dt / 0.9); opApply(id, s.t); shadowDirty(2); } });
   let opDown = null; const opRay = new THREE.Raycaster();
   renderer.domElement.addEventListener('pointerdown', e => { opDown = {x: e.clientX, y: e.clientY, t: performance.now()}; }, true);
   renderer.domElement.addEventListener('pointerup', e => {
@@ -567,7 +588,7 @@ loadModel().then(async () => {
   } catch (e) { console.warn('TWIN', e); }
  })
  .catch(err => { console.error('LOADERR '+err.stack); $('ltxt') && ($('ltxt').textContent = 'A modell nem töltődött be: ' + err.message); });
-window.__lh = {goView, setLayer, applyLayers, on, camera, controls, player, setMode, meshes, keys, walkStep, flyTo};
+window.__lh = {renderer, poke, shadowDirty, goView, setLayer, applyLayers, on, camera, controls, player, setMode, meshes, keys, walkStep, flyTo};
 }
 </script>
 </body>
