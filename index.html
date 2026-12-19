@@ -32,6 +32,16 @@ body.xr #labels,body.xr #pins{display:none}
 .lay{display:flex;align-items:center;gap:10px;min-height:36px;cursor:pointer;font-size:14px;user-select:none}
 .lay input{width:20px;height:20px;accent-color:var(--acc);margin:0;flex:none}
 .lay small{color:var(--mut);font-size:12px;display:block;line-height:1.2}
+.dd{margin:10px 0 0;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.04)}
+.dd>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;font:700 13px Manrope,sans-serif;color:var(--acc)}
+.dd>summary::-webkit-details-marker{display:none}
+.dd>summary::after{content:'';margin-left:auto;width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .15s}
+.dd[open]>summary::after{transform:rotate(-135deg)}
+.dd>summary small{font-weight:500;color:var(--ink);opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dd>summary:focus-visible{outline:2px solid var(--acc);border-radius:10px}
+.ddb{padding:4px 10px 10px;max-height:46vh;overflow:auto}
+.dd .views{flex-direction:column;flex-wrap:nowrap}
+.dd .views button{text-align:left}
 .views{display:flex;flex-wrap:wrap;gap:6px}
 .views button{min-height:36px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:rgba(255,255,255,.05);color:var(--ink);font:600 13px Manrope,sans-serif;cursor:pointer}
 .views button:hover,.views button:focus-visible{border-color:var(--acc2);outline:none}
@@ -119,10 +129,8 @@ body.pinning #view canvas,body.editing #view canvas{cursor:crosshair}
    <button id="mVR" hidden title="Meta Quest 3: belépés a házba valódi méretben">VR</button>
   </div>
   <button id="twinBtn" class="wide" hidden title="A most látható állapot letöltése GLB-ként (ZIP), Twinmotionba importálható">Export Twinmotionhoz</button>
-  <h2>Rétegek</h2>
-  <div id="layers"></div>
-  <h2>Nézőpontok</h2>
-  <div class="views" id="views"></div>
+  <details class="dd" id="ddLayers"><summary>Rétegek <small id="layCnt"></small></summary><div class="ddb" id="layers"></div></details>
+  <details class="dd" id="ddViews"><summary>Nézőpontok <small id="viewCur"></small></summary><div class="ddb views" id="views"></div></details>
   <h2>Szerkesztés és visszajelzés</h2>
   <div class="tools">
    <button id="eToggle" aria-pressed="false">Tárgyak szerkesztése</button>
@@ -384,7 +392,7 @@ async function loadModel(){
  $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 700);
 }
 
-function applyLayers(){
+function applyLayers(){ try { const n = LAYERS.length, k = LAYERS.filter(l => on[l[0]]).length; $('layCnt').textContent = k + '/' + n + ' látható'; } catch (e) {}
  shadowDirty(3);
  for (const m of meshes) m.visible = !m.userData.deleted && m.userData.tags.every(t => on[t] !== false);
  store.set('layers', on);
@@ -510,7 +518,7 @@ function goView(id){
  if (v[2] === 'w'){ setMode('walk'); placePlayer(v[3], v[4]); }
  else { setMode('orbit'); flyTo(v[3], v[4]); }
 }
-$('views').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (location.hash === '#' + b.dataset.v) goView(b.dataset.v); else location.hash = b.dataset.v; });
+$('views').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $('viewCur').textContent = b.textContent; $('ddViews').open = false; if (location.hash === '#' + b.dataset.v) goView(b.dataset.v); else location.hash = b.dataset.v; });
 addEventListener('hashchange', () => goView(location.hash.slice(1)));
 
 $('sun').value = store.get('sun', 15); $('mon').value = store.get('mon', 7);
