@@ -109,7 +109,7 @@ body.pinning #view canvas,body.editing #view canvas{cursor:crosshair}
 <div id="labels"></div>
 <aside class="panel" id="panel">
  <h1>Tunde Lakehouse</h1>
- <div class="sub">Szarvas, Holt-Körös · ház v12 (7,00 × 12,30 m, FFL +0,70, csavart cölöp) · kert KT-02 v9.5.13 · belső DESIGNER v2 · 3D v4.9 · piros vonal = telekhatár</div>
+ <div class="sub">Szarvas, Holt-Körös · ház v12 (7,00 × 12,30 m, FFL +0,70, csavart cölöp) · kert KT-02 v9.5.13 · belső DESIGNER v2 · 3D v4.10 · piros vonal = telekhatár</div>
  <button id="toggle" aria-expanded="true">Panel</button>
  <div class="body">
   <h2>Mód</h2>
@@ -256,7 +256,7 @@ const labEls = LABELS.map(l => {const e = document.createElement('span'); e.text
 // ---- renderer, jelenet
 const view = $('view');
 const XR_UA = /OculusBrowser|Quest|Pico|Wolvic/i.test(navigator.userAgent);
-const renderer = new THREE.WebGLRenderer({antialias: true, powerPreference: 'high-performance', reversedDepthBuffer: !XR_UA, logarithmicDepthBuffer: true});   // v4.9: VR-szemüvegen (Quest) marad a logaritmikus – a WebXR vetítés nem fordított mélységű   // v4.8.1: villogás ellen fordított mélységpuffer (ahol nincs, logaritmikus)
+const renderer = new THREE.WebGLRenderer({antialias: true, powerPreference: 'high-performance', reversedDepthBuffer: !XR_UA, logarithmicDepthBuffer: !XR_UA});   // v4.10: VR-szemüvegen (Quest) szokásos mélységpuffer – a logaritmikus kikapcsolja a GPU korai takarásvizsgálatát (lassú), a fordított a WebXR-rel nem megy   // v4.8.1: villogás ellen fordított mélységpuffer (ahol nincs, logaritmikus)
 // v4.8.1: teljesítmény – mozgás közben kisebb belső felbontás (Retinán 1,5), megálláskor éles; csak változáskor rajzol
 const PR_FULL = Math.min(devicePixelRatio, 2), PR_MOVE = Math.min(PR_FULL, 1.5);
 renderer.setPixelRatio(PR_FULL);
@@ -291,7 +291,7 @@ addEventListener('blur', orbitReset); document.addEventListener('visibilitychang
 const sky = new Sky(); sky.scale.setScalar(4000); scene.add(sky);
 const su = sky.material.uniforms; su.turbidity.value = 5; su.rayleigh.value = 1.4; su.mieCoefficient.value = 0.004; su.mieDirectionalG.value = 0.8;
 const sunL = new THREE.DirectionalLight(0xfff1dc, 3.2);
-sunL.castShadow = true; sunL.shadow.mapSize.set(4096, 4096); sunL.shadow.radius = 3; sunL.shadow.blurSamples = 12;
+sunL.castShadow = true; sunL.shadow.mapSize.set(XR_UA ? 2048 : 4096, XR_UA ? 2048 : 4096); sunL.shadow.radius = 3; sunL.shadow.blurSamples = 12;
 Object.assign(sunL.shadow.camera, {left: -42, right: 42, top: 42, bottom: -42, near: 1, far: 260});
 sunL.shadow.bias = -0.0004; sunL.shadow.normalBias = 0.03;
 scene.add(sunL, sunL.target);
@@ -377,7 +377,7 @@ async function loadModel(){
  });
  try { const {applyDetail} = await import('./detail.js'); applyDetail(THREE, meshes); } catch (e) { console.warn('detail', e); }
  for (const m of meshes) if (m.userData.mat === 'fencemesh'){ m.castShadow = false; m.userData.solid = false; }
- try { const {initLights} = await import('./lights.js'); lightCtl = await initLights({THREE, scene, camera, meshes, frameHooks, renderer}); setSun(); } catch (e) { console.warn('lights', e); }
+ try { const {initLights} = await import('./lights.js'); lightCtl = await initLights({THREE, scene, camera, meshes, frameHooks, renderer, poolSize: XR_UA ? 3 : 8}); setSun(); } catch (e) { console.warn('lights', e); }
  scene.add(gltf.scene);
  modelItems = (gltf.asset && gltf.asset.extras && gltf.asset.extras.items) || [null];
  applyLayers();
@@ -597,8 +597,9 @@ loadModel().then(async () => {
   window.__lh.opToggle = opToggle; window.__lh.OPS = OPS; window.__lh.opS = opS;
   // v4.4: VR mód (WebXR) – Meta Quest 3 beépített böngészője
   try { const {initVR} = await import('./vr.js');
-   vrTick = initVR({THREE, renderer, scene, camera, meshes, solids, floors, player, OPS, opToggle, views: VIEWS, setLayer, applyLayers, on, btn: $('mVR'), toast: t => { const e = $('toast'); if (!e) return; e.textContent = t; e.hidden = false; clearTimeout(e._t); e._t = setTimeout(() => e.hidden = true, 6000); },
+   vrTick = initVR({THREE, renderer, scene, camera, meshes, solids, floors, player, sunStep: d => { const e = $('sun'); e.value = Math.min(+e.max, Math.max(+e.min, +e.value + d)); e.dispatchEvent(new Event('input', {bubbles: true})); }, monStep: d => { const e = $('mon'); e.value = (+e.value + d - 1 + 12) % 12 + 1; e.dispatchEvent(new Event('input', {bubbles: true})); }, OPS, opToggle, views: VIEWS, setLayer, applyLayers, on, btn: $('mVR'), toast: t => { const e = $('toast'); if (!e) return; e.textContent = t; e.hidden = false; clearTimeout(e._t); e._t = setTimeout(() => e.hidden = true, 6000); },
     onEnter: () => document.body.classList.add('xr'), onExit: () => document.body.classList.remove('xr')});
+   window.__lh.vr = vrTick;
   } catch (e) { console.warn('VR', e); }
   // v4.4: export Twinmotionhoz (a most látható, szerkesztett állapot GLB-ként, ZIP-ben)
   try { const {initTwin} = await import('./twin.js');

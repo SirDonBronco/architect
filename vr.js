@@ -7,7 +7,7 @@
 //  • Fordulás: jobb kar oldalra billentve 30°. Séta: bal kar (fej iránya szerint), lépcsőn fel-le.
 //  • Menü: bal kar X vagy Y gombja (vagy a jobb B gomb). Benne: kezdőpont, nézőpontok, megfordulás, magasság, kilépés.
 export function initVR(c){
- const {THREE, renderer, scene, camera, meshes, solids, floors, player, OPS, opToggle, btn, toast, onEnter, onExit, views, setLayer, applyLayers, on} = c;
+ const {THREE, renderer, scene, camera, meshes, solids, floors, sunStep, monStep, player, OPS, opToggle, btn, toast, onEnter, onExit, views, setLayer, applyLayers, on} = c;
  const V3 = THREE.Vector3;
  renderer.xr.enabled = true;
  renderer.xr.setReferenceSpaceType('local-floor');
@@ -22,7 +22,7 @@ export function initVR(c){
  const COL = {floor: 0x5fd28a, op: 0xffc94a, menu: 0x7fc4ff, none: 0xb8c4cc, bad: 0xe5484d};
 
  // ---- íves célzó vonal (világkoordinátában)
- const ARC_N = 72, arcPos = new Float32Array(ARC_N * 3);
+ const ARC_N = 40, arcPos = new Float32Array(ARC_N * 3);
  const arcGeo = new THREE.BufferGeometry(); arcGeo.setAttribute('position', new THREE.BufferAttribute(arcPos, 3));
  const arc = new THREE.Line(arcGeo, new THREE.LineBasicMaterial({color: COL.floor, transparent: true, opacity: 0.95, depthTest: false}));
  arc.renderOrder = 998; arc.frustumCulled = false; arc.visible = false; scene.add(arc);
@@ -56,7 +56,7 @@ export function initVR(c){
   const v = d3.clone().multiplyScalar(8), p = o3.clone(), prev = new V3(); let n = 0, res = null;
   arcPos[0] = p.x; arcPos[1] = p.y; arcPos[2] = p.z; n = 1;
   for (let k = 1; k < ARC_N; k++){
-   prev.copy(p); const dt = 0.035; v.y -= 9.8 * dt; p.addScaledVector(v, dt);
+   prev.copy(p); const dt = 0.06; v.y -= 9.8 * dt; p.addScaledVector(v, dt);
    const seg = p.clone().sub(prev), len = seg.length(); seg.normalize();
    ray.set(prev, seg); ray.far = len; const h = ray.intersectObjects(list, false)[0];
    if (h){
@@ -99,7 +99,9 @@ export function initVR(c){
   st.line.material.color.setHex(COL.none); return null;
  }
  const head = new V3();
- function headPos(){ renderer.xr.getCamera().getWorldPosition(head); return head; }
+ // v4.10: a fej helyzete a rig gyermek-kamerájából (a renderer.xr.getCamera() világmátrixa a rig eltolását/forgatását nem tartalmazza –
+ // ettől ugrott máshová a teleport, és fordulás után ettől ment rossz irányba a séta)
+ function headPos(){ camera.updateWorldMatrix(true, false); camera.getWorldPosition(head); return head; }
  function teleport(p){
   const hp = headPos();
   rig.position.x += p.x - hp.x; rig.position.z += p.z - hp.z; rig.position.y = p.y;
@@ -110,7 +112,7 @@ export function initVR(c){
  }
  // a rig úgy, hogy a fej a megadott pontban legyen és a megadott irányba nézzen
  function placeHead(pos, look, floorSnap){
-  const cam = renderer.xr.getCamera(), f = new V3(); cam.getWorldDirection(f);
+  const cam = camera, f = new V3(); cam.getWorldDirection(f);
   const curYaw = Math.atan2(-f.x, -f.z), want = Math.atan2(-(look[0] - pos[0]), -(look[2] - pos[2]));
   turn(THREE.MathUtils.radToDeg(want - curYaw));
   let y = pos[1] - EYE;
@@ -138,9 +140,17 @@ export function initVR(c){
  // ---- menü (vászon textúrás panel a nézés irányában)
  let startPose = null, session = null;
  // v4.9: két oszlop – balra a nézőpontok, jobbra a műveletek
- const ACTIONS = [['start', 'Kezdőpont (előtér)'], ['turn', 'Fordulj meg (180°)'], ['up', 'Magasabbra (+1 m)'], ['down', 'Alacsonyabbra (−1 m)'],
-  ['roof', 'Tető és emelet: ki / be'], ['close', 'Menü bezárása'], ['exit', 'Kilépés a VR-ből']];
- const ITEMS = () => [...views.map(v => ['view:' + v[0], (v[2] === 'w' ? '' : '◦ ') + v[1]]), ...ACTIONS];
+ const onoff = k => on[k] === false ? 'ki' : 'be';
+ const sunTxt = () => { const e = document.getElementById('sunv'), m = document.getElementById('monv'); return (m ? m.textContent + ' ' : '') + (e ? e.textContent : ''); };
+ let ACTIONS = [];
+ const mkActions = () => (ACTIONS = [['start', 'Kezdőpont (előtér)'], ['turn', 'Fordulj meg (180°)'],
+  ['sun+', 'Napszak +1 óra  (' + sunTxt() + ')'], ['sun-', 'Napszak −1 óra'], ['mon+', 'Hónap +1'],
+  ['L:teto', 'Tető és emelet: ' + onoff('teto')], ['L:butor', 'Bútorok: ' + onoff('butor')], ['L:kert', 'Kert: ' + onoff('kert')],
+  ['L:fak', 'Fák: ' + onoff('fak')], ['L:kornyezet', 'Környezet: ' + onoff('kornyezet')],
+  ['tmode', 'Fordulás: ' + (smoothTurn ? 'folyamatos' : 'ugró 30°')], ['up', 'Magasabbra (+1 m)'], ['down', 'Alacsonyabbra (−1 m)'],
+  ['close', 'Menü bezárása'], ['exit', 'Kilépés a VR-ből']]);
+ let smoothTurn = true;
+ const ITEMS = () => { mkActions(); return [...views.map(v => ['view:' + v[0], (v[2] === 'w' ? '' : '◦ ') + v[1]]), ...ACTIONS]; };
  const MENU = {w: 1240, colW: 620, rowH: 54, rows: 0, hover: -1, items: [], nv: 0};
  function menuIndex(uv){ const col = uv.x < 0.5 ? 0 : 1, row = Math.floor((1 - uv.y) * MENU.rows) - 1; if (row < 0) return -1;
   const i = col === 0 ? row : MENU.nv + row; return (col === 0 ? row < MENU.nv : row < ACTIONS.length) ? i : -1; }
@@ -153,7 +163,7 @@ export function initVR(c){
   const x = mcv.getContext('2d');
   x.fillStyle = 'rgba(20,26,30,0.93)'; x.fillRect(0, 0, MENU.w, H);
   x.fillStyle = '#c9a26a'; x.font = '700 28px sans-serif'; x.textBaseline = 'middle';
-  x.fillText('Nézőpontok', 24, MENU.rowH / 2); x.fillText('VR menü · kar: lépés, A / X: választ, B / Y: bezár', MENU.colW + 24, MENU.rowH / 2);
+  x.fillText('Nézőpontok', 24, MENU.rowH / 2); x.fillText('Beállítások · kar: lép, A: választ, B: bezár', MENU.colW + 24, MENU.rowH / 2);
   x.font = '600 26px sans-serif';
   it.forEach(([k, t], i) => { const c = i < MENU.nv ? 0 : 1, r = c ? i - MENU.nv : i, y = (r + 1) * MENU.rowH, x0 = c * MENU.colW;
    if (i === MENU.hover){ x.fillStyle = '#2f6f5a'; x.fillRect(x0 + 8, y + 3, MENU.colW - 16, MENU.rowH - 6); }
@@ -172,7 +182,7 @@ export function initVR(c){
   if (v === undefined) v = !menu.visible;
   if (!v){ menu.visible = false; return; }
   MENU.items = ITEMS(); MENU.hover = 0; drawMenu();
-  const cam = renderer.xr.getCamera(), hp = headPos().clone(), f = new V3(); cam.getWorldDirection(f); f.y = 0; f.normalize();
+  const cam = camera, hp = headPos().clone(), f = new V3(); cam.getWorldDirection(f); f.y = 0; f.normalize();
   menu.position.copy(hp).addScaledVector(f, 1.4); menu.position.y = hp.y - 0.15; menu.lookAt(hp.x, menu.position.y, hp.z);
   menu.visible = true;
  }
@@ -180,6 +190,13 @@ export function initVR(c){
   const it = MENU.items[row]; if (!it) return; const k = it[0];
   showMenu(false);
   if (k === 'close') return;
+  // beállítások: a menü nyitva marad, a felirat frissül
+  const keep = () => { MENU.items = ITEMS(); drawMenu(); menu.visible = true; };
+  if (k === 'sun+' || k === 'sun-'){ sunStep && sunStep(k === 'sun+' ? 1 : -1); return keep(); }
+  if (k === 'mon+'){ monStep && monStep(1); return keep(); }
+  if (k.startsWith('L:')){ const id = k.slice(2), v = on[id] === false;
+   if (id === 'teto'){ setLayer('teto', v); setLayer('emelet', v); } else setLayer(id, v); applyLayers(); return keep(); }
+  if (k === 'tmode'){ smoothTurn = !smoothTurn; return keep(); }
   if (k === 'start' && startPose){ setLayer('teto', true); setLayer('emelet', true); applyLayers(); placeHead(startPose.pos, startPose.look, true); }
   else if (k.startsWith('view:')){
    const v = views.find(x => x[0] === k.slice(5)); if (!v) return;
@@ -199,13 +216,13 @@ export function initVR(c){
  const help = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9 * 250 / 720), new THREE.MeshBasicMaterial({map: htx, transparent: true, depthTest: false}));
  help.renderOrder = 1000; help.visible = false; scene.add(help); let helpT = 0;
  (() => { const x = hcv.getContext('2d'); x.fillStyle = 'rgba(20,26,30,0.88)'; x.fillRect(0, 0, 720, 250); x.fillStyle = '#eef2f4'; x.font = '600 25px sans-serif'; x.textBaseline = 'middle';
-  ['Séta: bal kar · Fordulás: jobb kar oldalra', 'Teleport: jobb kar előre vagy jobb ravasz (zöld gyűrű)', 'Ajtó, ablak: rámutatsz + ravasz', 'Menü: A / B / X / Y · kilépés: B vagy Y hosszan (1 mp)']
+  ['Séta: bal kar (amerre nézel) · Fordulás: jobb kar oldalra', 'Teleport: jobb kar előre, elengeded · vagy jobb ravasz', 'Ajtó, ablak: rámutatsz + ravasz', 'Menü: A vagy X · kilépés: B vagy Y hosszan']
    .forEach((t, i) => x.fillText(t, 26, 40 + i * 56)); htx.needsUpdate = true; })();
 
  const fw = new V3(), rt = new V3();
  const pressed = (st, i) => { const b = st.src && st.src.gamepad && st.src.gamepad.buttons[i]; return !!(b && b.pressed); };
  function tick(dt){
-  marker.visible = false; arc.visible = false;
+  marker.visible = false; arc.visible = false; syncChunks();
   if (help.visible && (helpT -= dt) <= 0) help.visible = false;
   const list = vis();
   for (const st of ctrls){
@@ -221,18 +238,19 @@ export function initVR(c){
     if (Math.abs(y) > 0.6 && !st.navLatch){ st.navLatch = true; menuStep(y > 0 ? 1 : -1, 0); }
     else if (Math.abs(x) > 0.6 && !st.navLatch){ st.navLatch = true; menuStep(0, x > 0 ? 1 : -1); }
     else if (Math.hypot(x, y) < 0.3) st.navLatch = false;
-   } else if ((bA && !st.btn[0]) || bRel) showMenu(true);
+   } else if (bA && !st.btn[0]) showMenu(true);
    st.btn[0] = bA; st.btn[1] = bB;
    if (menu.visible){ const rh = rayProbe(st, list); st.hit = rh && rh.kind === 'menu' ? rh : null; continue; }
    const fwdPush = st.hand !== 'left' && y < -0.75 && Math.abs(x) < 0.35;   // teleport célzás csak a jobb karral (a bal kar sétál)
    if (fwdPush) st.aim = true;
    if (st.hand === 'left' && !st.aim && Math.hypot(x, y) > 0.15){
-    renderer.xr.getCamera().getWorldDirection(fw); fw.y = 0; fw.normalize(); rt.set(-fw.z, 0, fw.x);
+    camera.getWorldDirection(fw); fw.y = 0; fw.normalize(); rt.set(-fw.z, 0, fw.x);
     const vx = fw.x * -y + rt.x * x, vz = fw.z * -y + rt.z * x, sp = Math.min(1, Math.hypot(x, y)) * 1.5 * dt;
     if (Math.hypot(vx, vz) > 1e-4) walk(vx, vz, sp);
    }
-   if (st.hand !== 'left'){
-    if (Math.abs(x) > 0.7 && Math.abs(y) < 0.5){ if (!st.turnLatch){ turn(x > 0 ? -30 : 30); st.turnLatch = true; } }
+   if (st.hand !== 'left' && !st.aim){
+    if (smoothTurn){ if (Math.abs(x) > 0.25 && Math.abs(y) < 0.6) turn(-Math.sign(x) * (Math.abs(x) - 0.25) / 0.75 * 100 * dt); }
+    else if (Math.abs(x) > 0.7 && Math.abs(y) < 0.5){ if (!st.turnLatch){ turn(x > 0 ? -30 : 30); st.turnLatch = true; } }
     else if (Math.abs(x) < 0.3) st.turnLatch = false;
    }
    st.line.visible = st.src.targetRayMode !== 'screen';
@@ -248,11 +266,54 @@ export function initVR(c){
   }
  }
 
+ // v4.10: VR-ben a nagy, egész telket átfogó összevont mesh-ek 6 m-es cellákra bontva (közös csúcspufferrel), így a látómezőn
+ // kívüli részeket a GPU meg sem kapja; az eredeti mesh láthatatlan gömböt kap (rajzolásból kiesik, sugárkövetésben marad)
+ const CELL = 6, chunks = []; let chunked = false;  /* CELL: ennél kisebb kiterjedésű mesh nem bomlik */ const FAR = new THREE.Sphere(new V3(0, -1e7, 0), 0);
+ function buildChunks(){
+  const bb = new THREE.Box3();
+  for (const m of meshes.slice()){
+   if (m.userData.itemPart || !m.geometry.index || m.isInstancedMesh || Array.isArray(m.material)) continue;
+   const g = m.geometry; g.computeBoundingBox(); bb.copy(g.boundingBox).applyMatrix4(m.matrixWorld);
+   if (Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) < 2 * CELL) continue;
+   m.updateWorldMatrix(true, false);
+   const P = g.attributes.position, ix = g.index.array, cells = new Map(), w = new V3();
+   for (let t = 0; t < ix.length; t += 3){
+    w.set(0, 0, 0); for (let k = 0; k < 3; k++){ w.x += P.getX(ix[t + k]); w.y += P.getY(ix[t + k]); w.z += P.getZ(ix[t + k]); }
+    w.multiplyScalar(1 / 3).applyMatrix4(m.matrixWorld);
+    // a ház körül (x −3…10, z −3…16) egy cella; kívül 8 körcikk × 2 gyűrű (40 m-ig és azon túl) – mesh-enként legfeljebb 17 rajzolás
+    const dx = w.x - 3.5, dz = w.z - 6.2, inH = w.x > -3 && w.x < 10 && w.z > -3 && w.z < 16;
+    const key = inH ? 'h' : (Math.floor((Math.atan2(dz, dx) + Math.PI) / (2 * Math.PI) * 8) % 8) + (Math.hypot(dx, dz) < 40 ? 'n' : 'f'); let a = cells.get(key); if (!a) cells.set(key, a = []); a.push(ix[t], ix[t + 1], ix[t + 2]);
+   }
+   if (cells.size < 2) continue;
+   for (const a of cells.values()){
+    const cg = new THREE.BufferGeometry(); for (const [n, at] of Object.entries(g.attributes)) cg.setAttribute(n, at);
+    cg.setIndex(new THREE.BufferAttribute(new Uint32Array(a), 1));
+    // a befoglaló gömb csak a cella csúcsaiból (a computeBoundingSphere a teljes közös csúcspuffert nézné)
+    const cb = new THREE.Box3(), cv = new V3(); for (const i of a) cb.expandByPoint(cv.fromBufferAttribute(P, i));
+    cg.boundingBox = cb; cg.boundingSphere = cb.getBoundingSphere(new THREE.Sphere());
+    const cm = new THREE.Mesh(cg, m.material); cm.castShadow = m.castShadow; cm.receiveShadow = m.receiveShadow; cm.renderOrder = m.renderOrder;
+    cm.matrixAutoUpdate = false; cm.matrix.copy(m.matrixWorld); cm.matrixWorld.copy(m.matrixWorld); cm.matrixWorldAutoUpdate = false;
+    cm.visible = false; cm.userData.vrChunk = true; scene.add(cm); chunks.push([cm, m]);
+   }
+   m.userData.vrChunked = true;
+  }
+ }
+ function setChunks(v){
+  if (v && !chunked){ buildChunks(); chunked = true; }
+  for (const m of meshes) if (m.userData.vrChunked){ if (v) m.boundingSphere = FAR; else delete m.boundingSphere; }
+  for (const [cm, m] of chunks) cm.visible = v && m.visible;
+  live = v;
+ }
+ let live = false;
+ function syncChunks(){ if (live) for (const [cm, m] of chunks) cm.visible = m.visible; }
+
  let saved = null;
  async function enter(){
   try {
    const s = await navigator.xr.requestSession('immersive-vr', {optionalFeatures: ['local-floor', 'bounded-floor', 'hand-tracking']});
-   saved = {parent: camera.parent, pos: camera.position.clone(), quat: camera.quaternion.clone(), shadow: renderer.shadowMap.autoUpdate};
+   saved = {parent: camera.parent, pos: camera.position.clone(), quat: camera.quaternion.clone(), shadow: renderer.shadowMap.autoUpdate, near: camera.near, far: camera.far};
+   camera.near = 0.1; camera.far = 700; camera.updateProjectionMatrix();   // VR: szokásos mélységpuffer, szűkebb tartomány
+   try { setChunks(true); } catch (e) { console.warn('chunks', e); }
    // kezdőhely: a séta mód helyzete, ennek híján a bejárati előtér
    const p = player.placed ? player.feet.clone() : new V3(0.75, 1.1, 7.7);   // v4.9: előtér
    const yaw = player.placed ? player.yaw : Math.atan2(-(3.6 - 0.75), -(3.4 - 7.7));
@@ -264,11 +325,12 @@ export function initVR(c){
    await renderer.xr.setSession(s); session = s;
    try { renderer.xr.setFoveation(1); } catch (e) {}
    onEnter && onEnter();
-   setTimeout(() => { const cam = renderer.xr.getCamera(), hp = headPos().clone(), fd = new V3(); cam.getWorldDirection(fd); fd.y = 0; fd.normalize();
+   setTimeout(() => { const cam = camera, hp = headPos().clone(), fd = new V3(); cam.getWorldDirection(fd); fd.y = 0; fd.normalize();
     help.position.copy(hp).addScaledVector(fd, 1.2); help.position.y = hp.y - 0.25; help.lookAt(hp.x, help.position.y, hp.z); help.visible = true; helpT = 8; }, 400);
    s.addEventListener('end', () => {
     if (saved){ rig.remove(camera); if (saved.parent) saved.parent.add(camera); camera.position.copy(saved.pos); camera.quaternion.copy(saved.quat);
-     renderer.shadowMap.autoUpdate = saved.shadow; saved = null; }
+     renderer.shadowMap.autoUpdate = saved.shadow; camera.near = saved.near; camera.far = saved.far; camera.updateProjectionMatrix(); saved = null; }
+    setChunks(false);
     marker.visible = false; arc.visible = false; menu.visible = false; help.visible = false; session = null; onExit && onExit();
    });
   } catch (e){
@@ -280,5 +342,6 @@ export function initVR(c){
   navigator.xr.isSessionSupported('immersive-vr').then(ok => { btn.hidden = false; btn.dataset.state = ok ? 'ok' : 'no'; if (!ok) btn.onclick = () => toast('Nem találok VR-headsetet. A Meta Quest 3 beépített böngészőjében nyisd meg ezt az oldalt, és ott nyomd meg a VR gombot.'); })
    .catch(e => { btn.hidden = false; btn.dataset.state = 'blocked'; btn.onclick = () => toast('A VR itt le van tiltva (' + (e.name || 'hiba') + '): a beágyazott nézőben a böngésző nem engedi a VR-t.'); });
  }
+ tick.dbg = {setChunks, chunks, headPos, turn, teleport, rig};
  return tick;
 }

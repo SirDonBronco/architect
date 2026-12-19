@@ -5,7 +5,7 @@
 // a kerti oszloplámpák fénytócsaként jelennek meg. Árnyékot a lámpák nem vetnek (Quest 3-on is fut).
 const NIGHT_IN = new Set(['hall', 'stairs', 'hall1']);            // éjszakai tájékozódó fény 10 %
 const MORNING_IN = new Set(['island', 'spots', 'coffee', 'bath0', 'bath1']);   // reggel 70 %
-export async function initLights({THREE, scene, camera, meshes, frameHooks, renderer}){
+export async function initLights({THREE, scene, camera, meshes, frameHooks, renderer, poolSize}){
  let L; try { L = await (await fetch('lights.json')).json(); } catch (e) { console.warn('lights.json', e); return null; }
  const all = [...L.interior.map(l => ({...l, side: 'in'})), ...L.exterior.map(l => ({...l, side: 'out'}))];
  for (const l of all){ l.level = 0; l.pos = new THREE.Vector3(...l.p); l.col = new THREE.Color(l.c); }
@@ -16,7 +16,7 @@ export async function initLights({THREE, scene, camera, meshes, frameHooks, rend
   if (k === 'ricepaper' || k === 'shade'){ m.material.emissive = new THREE.Color(k === 'shade' ? 0xffb77a : 0xffd9a8); }
   m.castShadow = m.castShadow && k !== 'lampw' && k !== 'ledw' && k !== 'lampo'; }
  // pontfény-készlet
- const N = renderer && renderer.capabilities && renderer.capabilities.isWebGL2 ? 8 : 4;
+ const N = Math.min(poolSize || 8, renderer && renderer.capabilities && renderer.capabilities.isWebGL2 ? 8 : 4);   // v4.10: Questen 3
  const pool = []; for (let i = 0; i < N; i++){ const p = new THREE.PointLight(0xffd8a8, 0, 4, 2); p.castShadow = false; scene.add(p); pool.push(p); }
  // fénytócsák (kerti oszloplámpák, súroló spotok): additív, radiális textúra a talajon
  const cv = document.createElement('canvas'); cv.width = cv.height = 64; const cx = cv.getContext('2d');
