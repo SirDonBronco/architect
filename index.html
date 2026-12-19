@@ -109,7 +109,7 @@ body.pinning #view canvas,body.editing #view canvas{cursor:crosshair}
 <div id="labels"></div>
 <aside class="panel" id="panel">
  <h1>Tunde Lakehouse</h1>
- <div class="sub">Szarvas, Holt-Körös · ház v12 (7,00 × 12,30 m, FFL +0,70, csavart cölöp) · kert KT-02 v9.5.13 (+v9.5.14 szomszéd) · belső DESIGNER v2 · 3D v4.11 · piros vonal = telekhatár</div>
+ <div class="sub">Szarvas, Holt-Körös · ház v12 (7,00 × 12,30 m, FFL +0,70, csavart cölöp) · kert KT-02 v9.5.13 (+v9.5.14 szomszéd) · belső DESIGNER v2 · 3D v4.12 · piros vonal = telekhatár</div>
  <button id="toggle" aria-expanded="true">Panel</button>
  <div class="body">
   <h2>Mód</h2>
@@ -565,8 +565,16 @@ loadModel().then(async () => {
    if (st && st.items){ for (const [id, it] of Object.entries(st.items)){ const inf = modelItems[+id]; if (inf && inf.fam === 'slab' && it.r){ it.r = 0; if (!it.del && !(it.p || []).some(x => Math.abs(x) > 1e-4)) delete st.items[id]; } }
     for (const d of (st.dups || [])){ const inf = modelItems[d.src]; if (inf && inf.fam === 'slab') d.r = 0; } store.set(ek, st); }
    store.set('fix.slabrot.v48', true); } } catch (e) { console.warn('slabfix', e); }
+  // v4.12: a 2026-12-18-i beküldött szerkesztések a modellbe égetve; a helyben ezután tett módosítások különbségként átkerülnek az új kulcsra
+  try { if (!store.get('edits.v412', null)){ const BK = /*BAKED*/{"items":{"100":{"del":true,"p":[0,0,0],"r":0},"102":{"p":[0,0,0.3],"r":0},"103":{"p":[-0.9,0,0.4],"r":-15},"104":{"p":[-2.25,0,0.35],"r":15},"105":{"p":[-1.49,0,0.42],"r":0},"107":{"p":[-2.054,0,0],"r":15},"131":{"del":true,"p":[0,0,0],"r":0},"132":{"del":true,"p":[0,0,0],"r":0},"133":{"p":[0,0,-0.3],"r":-15},"134":{"del":true,"p":[0,0,0],"r":0},"135":{"p":[0,0,-0.3],"r":0},"136":{"del":true,"p":[0,0,0],"r":0},"139":{"p":[0,-0.14,0],"r":0},"141":{"p":[0,0,0.55],"r":0},"142":{"p":[0,0,0.35],"r":0},"144":{"p":[-0.3,0,0.45],"r":0},"145":{"p":[-1.2,0,0.45],"r":0},"146":{"p":[-0.8,0,0.25],"r":0},"148":{"p":[-0.504,0,0],"r":15},"149":{"p":[0,0,0],"r":15},"163":{"p":[-0.607,0,-0.503],"r":-15},"164":{"p":[0,0,-0.553],"r":30},"165":{"p":[-0.392,0,0],"r":0},"167":{"p":[-0.392,0,0],"r":0},"188":{"del":true,"p":[0,0,0],"r":0},"229":{"del":true,"p":[0,0,0],"r":0},"230":{"p":[-0.45,0,0],"r":0},"283":{"p":[-0.69,0,0.3],"r":0},"29":{"p":[0,0,0.145],"r":0},"298":{"del":true,"p":[0,0,0],"r":0},"30":{"p":[0,0,0.145],"r":0},"305":{"del":true,"p":[0,0,0],"r":0},"306":{"p":[0.2,0,-1],"r":0},"312":{"p":[0,0,-0.301],"r":0},"313":{"del":true,"p":[0,0,0],"r":0},"322":{"del":true,"p":[0.108,0,0],"r":0},"326":{"del":true,"p":[0,0,0],"r":0},"344":{"del":true,"p":[0,0,0],"r":0},"35":{"del":true,"p":[0,0,0],"r":0},"360":{"p":[0.525,0,0.475],"r":0},"37":{"del":true,"p":[0,0,0],"r":0},"387":{"del":true,"p":[0,0,0],"r":0},"84":{"del":true,"p":[0,0,0],"r":0},"91":{"p":[-0.665,0,0],"r":0},"99":{"p":[-0.312,-0.5,0.131],"r":0}},"dups":["dmxm4g92i","dmxm4hfa9","dmxm4rrub","dmxm5lurn"]}/*END*/, st = store.get('edits.v43', null), ns = {items: {}, dups: [], groups: (st && st.groups) || []};
+   if (st){ const eq = (a, b) => a.every((x, i) => Math.abs(x - (b[i] || 0)) < 2e-3);
+    for (const [id, it] of Object.entries(st.items || {})){ if (!modelItems[+id] || [99, 100, 102, 103, 104, 105, 107].includes(+id)) continue; const bk = BK.items[id] || {p: [0, 0, 0], r: 0};
+     const p = (it.p || [0, 0, 0]).map((x, i) => +(x - (bk.p || [0, 0, 0])[i]).toFixed(3)), r = Math.round(((it.r || 0) - (bk.r || 0)) * 10) / 10;
+     if (it.del || !eq(p, [0, 0, 0]) || r) ns.items[id] = it.del ? {p: [0, 0, 0], r: 0, del: true} : {p, r}; }
+    for (const d of st.dups || []) if (!BK.dups.includes(d.key) && modelItems[d.src]) ns.dups.push(d); }
+   store.set('edits.v412', ns); } } catch (e) { console.warn('mig412', e); }
   const {initEditor} = await import('./edit.js');
-  editor = initEditor({scene, camera, renderer, controls, meshes, applyLayers, store, $, on, setLayer, items: modelItems, modelVer: 'v43',
+  editor = initEditor({scene, camera, renderer, controls, meshes, applyLayers, store, $, on, setLayer, items: modelItems, modelVer: 'v412',
    getMode: () => mode, onFrame: f => frameHooks.push(f),
    goCam: (pos, tgt, cam) => { if (cam && cam.layers){ for (const [k, v] of Object.entries(cam.layers)) if (k in on) setLayer(k, v); applyLayers(); }
     if (cam && cam.mode === 'walk'){ setMode('walk'); placePlayer([pos.x, pos.y - EYE, pos.z], [tgt.x, tgt.y, tgt.z]); } else { setMode('orbit'); flyTo(pos, tgt); } }});
@@ -580,7 +588,7 @@ loadModel().then(async () => {
    g.position.copy(p); g.quaternion.copy(q); g.updateMatrixWorld(true); };
   for (const [id, it] of OPS){ const t0 = it.op.init ? 1 : 0; opS.set(id, {t: t0, target: t0}); if (t0) opApply(id, t0); }
   const opToggle = id => { const it = OPS.get(id); const ids = it.op.grp ? [...OPS.values()].filter(x => x.op.grp === it.op.grp).map(x => x.id) : [id];
-   const tgt = opS.get(id).target > 0.5 ? 0 : 1; ids.forEach((k, i) => { const s = opS.get(k); s.target = tgt; s.delay = it.op.k === 'fold' ? (tgt ? (8 - i) : i) * 0.06 : 0; }); };
+   const tgt = opS.get(id).target > 0.5 ? 0 : 1; ids.forEach((k, i) => { const s = opS.get(k); s.target = tgt; s.delay = it.op.k === 'fold' ? (tgt ? Math.min(i, 8 - i) : 4 - Math.min(i, 8 - i)) * 0.06 : 0; }); };
   frameHooks.push(dt => { for (const [id, s] of opS){ if (s.t === s.target) continue; if (s.delay > 0){ s.delay -= dt; continue; }
    const d = s.target - s.t; s.t += Math.sign(d) * Math.min(Math.abs(d), dt / 0.9); opApply(id, s.t); shadowDirty(2); } });
   let opDown = null; const opRay = new THREE.Raycaster();
