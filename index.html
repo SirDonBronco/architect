@@ -109,7 +109,7 @@ body.pinning #view canvas,body.editing #view canvas{cursor:crosshair}
 <div id="labels"></div>
 <aside class="panel" id="panel">
  <h1>Tunde Lakehouse</h1>
- <div class="sub">Szarvas, Holt-Körös · ház v12 (7,00 × 12,30 m, FFL +0,70, csavart cölöp) · kert KT-02 v9.5.13 · belső DESIGNER v2 · 3D v4.8.1 · piros vonal = telekhatár</div>
+ <div class="sub">Szarvas, Holt-Körös · ház v12 (7,00 × 12,30 m, FFL +0,70, csavart cölöp) · kert KT-02 v9.5.13 · belső DESIGNER v2 · 3D v4.9 · piros vonal = telekhatár</div>
  <button id="toggle" aria-expanded="true">Panel</button>
  <div class="body">
   <h2>Mód</h2>
@@ -221,13 +221,21 @@ const VIEWS = [
  ['bejarat', 'Bejárat (délnyugat)', 'o', [-1.9, 1.75, 15.2], [-0.2, 1.5, 7.6]],
  ['deli-kert', 'Déli kert, wellness', 'o', [-2.5, 6.5, 28], [5, 0.8, 14]],
  ['alaprajz', 'Földszint felülről', 'o', [3.5, 17, 9.5], [3.5, 0, 6.2], {teto: false, emelet: false}],
+ ['utca', 'Utcai kapu, kocsibeálló', 'w', [-1.6, 1.0, 52.3], [1.5, 1.4, 36]],
+ ['eloter', 'Előtér, bejárat', 'w', [0.75, 0.7, 7.7], [3.6, 1.5, 3.4]],
  ['nappali', 'Nappali, kályha', 'w', [3.1, 0.7, 1.95], [6.3, 1.4, 5.6]],
  ['konyha', 'Konyha, étkező', 'w', [5.3, 0.7, 6.7], [1.0, 1.7, 2.0]],
+ ['vendeg', 'Vendégszoba', 'w', [3.95, 0.7, 8.8], [6.4, 1.1, 10.6]],
+ ['furdo0', 'Fürdő (földszint)', 'w', [2.05, 0.7, 9.6], [0.5, 1.2, 11.2]],
  ['halo', 'Hálószoba', 'w', [5.5, 3.45, 4.1], [2.4, 4.0, 1.0]],
+ ['gardrob', 'Gardrób', 'w', [5.0, 3.45, 5.3], [6.4, 3.9, 7.0]],
+ ['furdo1', 'Fürdő (emelet)', 'w', [4.2, 3.45, 5.7], [2.7, 4.0, 6.7]],
+ ['szoba5', 'Emeleti szoba (1.05)', 'w', [1.9, 3.45, 8.55], [4.6, 4.2, 10.0]],
  ['tetoterasz', 'Tetőterasz', 'w', [3.3, 3.45, 11.3], [3.8, 1.9, 24]],
- ['parti-terasz', 'Napozóterasz, kilátás', 'w', [2.0, -0.75, -13.2], [30, 0.3, -60]],
- ['steg', 'Stég', 'w', [0.2, -0.75, -17.4], [3.5, 1.8, 4]],
+ ['kertikonyha', 'Kerti konyha, étkező', 'w', [2.4, 0.7, -0.6], [-0.9, 1.2, -1.9]],
  ['bogracs', 'Bográcsozó', 'w', [-2.4, -0.15, -9.2], [3.5, 1.6, 2]],
+ ['parti-terasz', 'Napozóterasz, kilátás', 'w', [2.0, -0.75, -13.2], [30, 0.3, -60]],
+ ['steg', 'Stég, kikötő', 'w', [0.2, -0.75, -17.4], [3.5, 1.8, 4]],
 ];
 $('views').innerHTML = VIEWS.map(v => `<button data-v="${v[0]}" class="${v[2] === 'w' ? 'in' : ''}">${v[1]}</button>`).join('');
 
@@ -247,7 +255,8 @@ const labEls = LABELS.map(l => {const e = document.createElement('span'); e.text
 
 // ---- renderer, jelenet
 const view = $('view');
-const renderer = new THREE.WebGLRenderer({antialias: true, powerPreference: 'high-performance', reversedDepthBuffer: true, logarithmicDepthBuffer: true});   // v4.8.1: villogás ellen fordított mélységpuffer (ahol nincs, logaritmikus)
+const XR_UA = /OculusBrowser|Quest|Pico|Wolvic/i.test(navigator.userAgent);
+const renderer = new THREE.WebGLRenderer({antialias: true, powerPreference: 'high-performance', reversedDepthBuffer: !XR_UA, logarithmicDepthBuffer: true});   // v4.9: VR-szemüvegen (Quest) marad a logaritmikus – a WebXR vetítés nem fordított mélységű   // v4.8.1: villogás ellen fordított mélységpuffer (ahol nincs, logaritmikus)
 // v4.8.1: teljesítmény – mozgás közben kisebb belső felbontás (Retinán 1,5), megálláskor éles; csak változáskor rajzol
 const PR_FULL = Math.min(devicePixelRatio, 2), PR_MOVE = Math.min(PR_FULL, 1.5);
 renderer.setPixelRatio(PR_FULL);
@@ -360,6 +369,9 @@ async function loadModel(){
   const big = tags.includes('terep') || mat === 'water' || mat === 'field';
   m.castShadow = !big && mat !== 'glass' && mat !== 'frosted'; m.receiveShadow = true;
   m.userData.solid = !(mat === 'glass' || mat === 'frosted' || mat.startsWith('leaf') || mat === 'water' || mat === 'lampw' || mat === 'rug' || mat === 'fire');
+  // v4.9: a glTF-ben több tárgy ugyanazt az indexpuffert használja; a BVH helyben átrendezi az indexet, ezért saját másolat kell
+  // (enélkül egyes padlókat, falakat a sugárkövetés nem talált: séta, teleport, kijelölés hibázott)
+  if (m.geometry.index) m.geometry.setIndex(new THREE.BufferAttribute(m.geometry.index.array.slice(), 1));
   m.geometry.computeBoundsTree();
   meshes.push(m);
  });
@@ -391,7 +403,7 @@ function setMode(m){
  $('mOrbit').setAttribute('aria-pressed', m === 'orbit'); $('mWalk').setAttribute('aria-pressed', m === 'walk');
  controls.enabled = m === 'orbit';
  if (m === 'walk'){
-  if (!player.placed) placePlayer([6.2, 0.7, 1.95], [3.4, 1.5, 6.9]);
+  if (!player.placed) placePlayer([0.75, 0.7, 7.7], [3.6, 1.5, 3.4]);   // v4.9: kezdőpont az előtérben, a nappali felé
   $('help').textContent = isTouch ? 'Húzás: körülnézés · nyilak: járás' : 'W A S D / nyilak: járás · egérhúzás: körülnézés · Shift: gyorsabb · kattintás ablakra/ajtóra: nyit/zár';
  } else {
   const f = new THREE.Vector3(); camera.getWorldDirection(f);
@@ -411,23 +423,29 @@ $('mWalk').onclick = () => setMode('walk');
 const ray = new THREE.Raycaster(); ray.firstHitOnly = true;
 const DOWN = new THREE.Vector3(0, -1, 0);
 function solids(){ return meshes.filter(m => m.visible && m.userData.solid); }
+// v4.9: amire lépni lehet – padló, lépcső, terep, burkolat, stég (bútorra, kerti bútorra, virágra nem)
+const NOFLOOR = new Set(['teak', 'sandcush', 'parasol', 'lampo', 'stem', 'bimini', 'fencegreen', 'fencemesh', 'lampw', 'fire']);
+function floors(){ return meshes.filter(m => m.visible && m.userData.solid && !m.userData.tags.includes('butor') && !NOFLOOR.has(m.userData.mat) && !m.userData.mat.startsWith('fl_')); }
 function snapFloor(force, dt = 0){
  ray.set(new THREE.Vector3(player.feet.x, player.feet.y + 0.37, player.feet.z), DOWN); ray.far = 60;
- const h = ray.intersectObjects(solids(), false)[0];
+ const h = ray.intersectObjects(floors(), false)[0];
  if (!h) return;
  const y = h.point.y;
  if (force || y >= player.feet.y) player.feet.y = y;
  else player.feet.y = Math.max(y, player.feet.y - 7 * dt);
 }
-function hit1(o, d, far, ss){ ray.set(o, d); ray.far = far; return ray.intersectObjects(ss, false)[0]; }
+// v4.9: belülről talált lap (a játékos beleragadt egy tárgyba) nem akadály – így ki lehet sétálni belőle
+const _n = new THREE.Vector3();
+function hit1(o, d, far, ss){ ray.set(o, d); ray.far = far; const h = ray.intersectObjects(ss, false)[0];
+ if (h && h.face && d.y === 0 && _n.copy(h.face.normal).transformDirection(h.object.matrixWorld).dot(d) > 0.2) return null; return h; }
 function tryMove(dir, dist){
  // fej- és derékmagasságban akadály = megáll; bokamagasságban lépcsőfok (≤ 36 cm) = fellép rá
  const ss = solids(), f = player.feet, R = 0.24;
  for (const hh of [0.55, 1.0, 1.55]) if (hit1(new THREE.Vector3(f.x, f.y + hh, f.z), dir, dist + R, ss)) return false;
- const lo = hit1(new THREE.Vector3(f.x, f.y + 0.06, f.z), dir, dist + R, ss);
+ const lo = hit1(new THREE.Vector3(f.x, f.y + 0.06, f.z), dir, dist + R, floors());
  if (!lo) return true;
  const pr = lo.point.clone().addScaledVector(dir, 0.04); pr.y = f.y + 0.5;
- const top = hit1(pr, DOWN, 0.6, ss);
+ const top = hit1(pr, DOWN, 0.6, floors());
  if (!top || top.point.y - f.y > 0.36) return false;
  f.y = top.point.y; return true;
 }
@@ -517,7 +535,7 @@ function drawLabels(){
 const timer = new THREE.Timer(); timer.connect(document);
 renderer.setAnimationLoop(() => {
  timer.update(); const dt = Math.min(0.05, timer.getDelta());
- if (vrTick && renderer.xr.isPresenting){ vrTick(dt); for (const f of frameHooks) f(dt); renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera); return; }
+ if (vrTick && renderer.xr.isPresenting){ vrTick(dt); for (const f of frameHooks) f(dt); if (shadowFrames > 0){ renderer.shadowMap.needsUpdate = true; shadowFrames--; } renderer.render(scene, camera); return; }   // v4.9: VR-ben sem számol minden képkockán árnyékot
  const now = performance.now();
  if (now > awakeUntil && !fly && !(mode === 'walk' && keys.size) && now - lastFull < 1000){ return; }   // nyugalomban nem rajzol (másodpercenként egyszer azért igen)
  if (fly){ fly.t += dt / fly.dur; const k = fly.t >= 1 ? 1 : 0.5 - 0.5 * Math.cos(Math.PI * fly.t);
@@ -579,7 +597,7 @@ loadModel().then(async () => {
   window.__lh.opToggle = opToggle; window.__lh.OPS = OPS; window.__lh.opS = opS;
   // v4.4: VR mód (WebXR) – Meta Quest 3 beépített böngészője
   try { const {initVR} = await import('./vr.js');
-   vrTick = initVR({THREE, renderer, scene, camera, meshes, solids, player, OPS, opToggle, views: VIEWS, setLayer, applyLayers, on, btn: $('mVR'), toast: t => { const e = $('toast'); if (!e) return; e.textContent = t; e.hidden = false; clearTimeout(e._t); e._t = setTimeout(() => e.hidden = true, 6000); },
+   vrTick = initVR({THREE, renderer, scene, camera, meshes, solids, floors, player, OPS, opToggle, views: VIEWS, setLayer, applyLayers, on, btn: $('mVR'), toast: t => { const e = $('toast'); if (!e) return; e.textContent = t; e.hidden = false; clearTimeout(e._t); e._t = setTimeout(() => e.hidden = true, 6000); },
     onEnter: () => document.body.classList.add('xr'), onExit: () => document.body.classList.remove('xr')});
   } catch (e) { console.warn('VR', e); }
   // v4.4: export Twinmotionhoz (a most látható, szerkesztett állapot GLB-ként, ZIP-ben)
@@ -588,7 +606,7 @@ loadModel().then(async () => {
   } catch (e) { console.warn('TWIN', e); }
  })
  .catch(err => { console.error('LOADERR '+err.stack); $('ltxt') && ($('ltxt').textContent = 'A modell nem töltődött be: ' + err.message); });
-window.__lh = {renderer, poke, shadowDirty, goView, setLayer, applyLayers, on, camera, controls, player, setMode, meshes, keys, walkStep, flyTo};
+window.__lh = {THREE, floors, solids, renderer, poke, shadowDirty, goView, setLayer, applyLayers, on, camera, controls, player, setMode, meshes, keys, walkStep, flyTo};
 }
 </script>
 </body>
