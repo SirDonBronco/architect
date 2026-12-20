@@ -88,13 +88,16 @@ const GLOSS = {
 };
 // fotótextúrák (CC0) a tex/ mappában: [fájl, minta mérete m-ben, erősség 0–1]
 const TEX = {
- oak: ['wood_floor.jpg', 2.0, 0.85], oakfurn: ['wood_fine.jpg', 1.2, 0.7], hpl_oak: ['wood_fine.jpg', 1.2, 0.7], birch: ['wood_fine.jpg', 1.0, 0.5],
- door: ['wood_fine.jpg', 1.4, 0.4], teak: ['wood_fine.jpg', 0.9, 0.8],
- deck: ['wood_deck.jpg', 1.8, 0.6], deckz: ['wood_deck.jpg', 1.8, 0.6], clad: ['wood_clad.jpg', 2.0, 0.7], cladwood: ['wood_clad.jpg', 2.0, 0.7],
- tile60: ['stone_tile.jpg', 1.5, 0.45], tiles: ['stone_tile.jpg', 1.2, 0.45], microcem: ['concrete.jpg', 2.5, 0.6],
- concrete: ['concrete.jpg', 2.5, 0.8], plinth: ['concrete.jpg', 2.5, 0.3], slab: ['concrete.jpg', 1.5, 0.8], render: ['plaster.jpg', 2.0, 0.5],
- stone: ['stone_rough.jpg', 1.0, 0.6], stonest: ['stone_rough.jpg', 1.0, 0.5], boatdeck: ['concrete.jpg', 2.0, 0.5],
- gravel: ['gravel.jpg', 1.2, 0.9], gravel2: ['gravel.jpg', 1.2, 0.9], soil: ['soil.jpg', 1.5, 0.8], grass: ['grass.jpg', 2.5, 0.75], field: ['grass.jpg', 4.0, 0.6]
+ // belső – DESIGNER 3d-texturak-v1.md (2026-12-20)
+ oak: ['wood_floor.jpg', 1.6, 0.45], oakfurn: ['wood_fine.jpg', 1.2, 0.35], hpl_oak: ['wood_fine.jpg', 1.2, 0.25], birch: ['plywood.jpg', 1.25, 0.35],
+ door: ['wood_fine.jpg', 1.4, 0.3], teak: ['wood_fine.jpg', 0.9, 0.45],
+ tile60: ['limestone.jpg', 1.5, 0.25], tiles: ['limestone.jpg', 1.2, 0.25], microcem: ['limestone.jpg', 2.0, 0.4],
+ stone: ['soapstone.jpg', 0.6, 0.4], linen: ['linen.jpg', 0.15, 0.3], linensand: ['linen.jpg', 0.15, 0.3],
+ // kert – GARDENER 3d-texturak-kert-v1.md (2026-12-20)
+ deck: ['wood_deck.jpg', 1.2, 0.45], deckz: ['wood_deck.jpg', 1.2, 0.45], clad: ['wood_clad.jpg', 1.0, 0.5], cladwood: ['wood_clad.jpg', 1.0, 0.5],
+ concrete: ['concrete.jpg', 1.5, 0.35], plinth: ['concrete.jpg', 1.5, 0.3], slab: ['concrete_fine.jpg', 1.0, 0.4], render: ['plaster.jpg', 2.0, 0.5],
+ stonest: ['stone_rough.jpg', 1.0, 0.55], boatdeck: ['concrete.jpg', 2.0, 0.4],
+ gravel: ['gravel.jpg', 0.8, 0.7], gravel2: ['gravel.jpg', 0.8, 0.7], soil: ['mulch.jpg', 1.5, 0.5], grass: ['grass.jpg', 2.5, 0.35], field: ['grass.jpg', 4.0, 0.35]
 };
 const NOISE_KINDS = new Set([4, 5, 6, 7, 8]);   // ezeknél fotótextúra esetén a számolt zaj kimarad
 export async function applyDetail(THREE, meshes, opt = {}){
@@ -122,7 +125,8 @@ export async function applyDetail(THREE, meshes, opt = {}){
    sh.vertexShader = 'varying vec3 vWP; varying vec3 vWN;\n' + sh.vertexShader.replace('#include <begin_vertex>',
     '#include <begin_vertex>\n vWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vWN = normalize(mat3(modelMatrix) * objectNormal);');
    const proc = (useTex && NOISE_KINDS.has(k[0])) ? '' : ' diffuseColor.rgb *= detailMul(vWP, normalize(vWN));';
-   const tex = useTex ? ` vec3 tC = triTex(vWP, normalize(vWN)); vec3 tR = clamp(tC / max(uTexMean, vec3(0.02)), 0.0, 2.5);
+   const tex = useTex ? ` vec3 tP = vWP; if (uKind == 3){ vec2 tid = floor((abs(vWN.y) > 0.6 ? vWP.xz : vWP.xy) / uSz); tP += vec3(h2(tid) * 7.0, h2(tid + 1.7) * 7.0, h2(tid + 3.1) * 7.0); }
+ vec3 tC = triTex(tP, normalize(vWN)); vec3 tR = clamp(tC / max(uTexMean, vec3(0.02)), 0.0, 2.5);
  diffuseColor.rgb *= mix(vec3(1.0), tR, uTexK); float tL = dot(tR, vec3(0.3, 0.59, 0.11));` : '';
    sh.fragmentShader = GLSL + sh.fragmentShader.replace('#include <color_fragment>',
     '#include <color_fragment>\n' + (k[0] === 9 ? MESH : tex + proc));

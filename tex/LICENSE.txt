@@ -1,4 +1,5 @@
-Fotótextúrák: Poly Haven (polyhaven.com), CC0 1.0 – szabadon felhasználható.
-wood_floor=wood_floor, wood_fine=oak_veneer_01, wood_deck=white_oak_veneer, wood_clad=grey_oak_veneer_01,
-stone_tile=grey_plaster, concrete=concrete_floor_02, plaster=beige_wall_001, stone_rough=gravel_stones,
-gravel=gravel_floor, soil=farm_soil, grass=grass_ground (mind 1k diffuse)
+Fotótextúrák: Poly Haven (polyhaven.com), CC0 1.0 – szabadon felhasználható. 512 px, JPG q80.
+Belső (DESIGNER 3d-texturak-v1.md): wood_floor=wood_floor, wood_fine=oak_veneer_01, plywood=plywood, limestone=painted_plaster_wall,
+ soapstone=marble_rock_01, linen=rough_linen
+Kert (GARDENER 3d-texturak-kert-v1.md): wood_deck=ash_veneer, wood_clad=grey_oak_veneer_01, gravel=gravel, grass=grass_ground,
+ mulch=forest_floor, concrete=concrete_floor_02, concrete_fine=granular_concrete, stone_rough=rock_surface, plaster=beige_wall_001
