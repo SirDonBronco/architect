@@ -1,4 +1,5 @@
-// Tunde Lakehouse 3D – anyagrészletek textúrafájlok nélkül (ARCHITECT v4.6, 2026-12-17)
+// Tunde Lakehouse 3D – anyagrészletek (ARCHITECT v4.6, 2026-12-17; v4.16: fényes/matt PBR-tábla + fotótextúrák, 2026-12-20)
+// v4.16: a DESIGNER PBR-táblája (designer/vilagitas/3d-vilagitas-dekor-v1.md 7.) szerinti fényesség, és ha van tex/ fájl, triplanáris fotótextúra.
 // A modellnek nincs UV-ja, ezért a mintát a világkoordinátából számolja a shader (triplanáris vetítés):
 // függőleges homlokzati deszkák, teraszdeszkák illesztéssel, burkolat fugával, gyep- és kőtextúra, fa erezet.
 // Olcsó, a Quest 3-on is elfut; minden anyagon egyszer fordul le.
@@ -17,6 +18,13 @@ const KIND = {
 const GLSL = `
 varying vec3 vWP; varying vec3 vWN;
 uniform int uKind; uniform float uSz;
+uniform sampler2D uTex; uniform float uTexS, uTexK, uTexR; uniform vec3 uTexMean;
+vec3 triTex(vec3 P, vec3 N){ vec3 w = pow(abs(N), vec3(6.0)); w /= (w.x + w.y + w.z);
+ vec3 c = vec3(0.0);
+ if (w.x > 0.01) c += texture2D(uTex, P.zy / uTexS).rgb * w.x;
+ if (w.y > 0.01) c += texture2D(uTex, P.zx / uTexS).rgb * w.y;
+ if (w.z > 0.01) c += texture2D(uTex, P.xy / uTexS).rgb * w.z;
+ return c; }
 float h1(float n){ return fract(sin(n * 127.1) * 43758.5453); }
 float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -66,20 +74,63 @@ const MESH = ` { vec3 aN = abs(normalize(vWN)); vec2 q = vec2(aN.x > aN.z ? vWP.
  float w = 0.06; float cov = max(smoothstep(w + fw.x, w, 0.5 - f.x), smoothstep(w + fw.y, w, 0.5 - f.y));
  if (max(fw.x, fw.y) > 0.35){ float r = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453); if (r > 0.22) discard; }
  else if (cov < 0.5) discard; } `;
-export function applyDetail(THREE, meshes){
+// v4.16 fényes/matt: [roughness, metalness, envMapIntensity]; null = marad a modell értéke
+const GLOSS = {
+ tile60: [0.62, 0, 1.0], oattile: [0.28, 0, 1.6], tiles: [0.7, 0, 1], microcem: [0.62, 0, 1.2],
+ oak: [0.55, 0, 1.0], oakfurn: [0.5, 0, 1.1], hpl_oak: [0.5, 0, 1.1], birch: [0.6, 0, 1], door: [0.7, 0, 1], teak: [0.55, 0, 1],
+ blackglass: [0.07, 0, 2.5], sanitary: [0.15, 0, 2.0], ceramic: [0.28, 0, 1.8], mug: [0.3, 0, 1.6], mirror: [0.02, 1, 3],
+ chrome: [0.07, 1, 3.0], steel: [0.32, 1, 2.0], brass: [0.28, 1, 2.0], alu: [0.42, 0.8, 1.5], blacksteel: [0.55, 0.6, 1.2],
+ cognac: [0.45, 0, 1.3], stone: [0.5, 0, 1.3], stonest: [0.75, 0, 1], concrete: [0.88, 0, 1], slab: [0.82, 0, 1],
+ deck: [0.78, 0, 1], deckz: [0.78, 0, 1], clad: [0.8, 0, 1], cladwood: [0.8, 0, 1], plinth: [0.75, 0, 1], render: [0.92, 0, 1],
+ wallin: [0.9, 0, 1], sandwall: [0.9, 0, 1], paintA: [0.9, 0, 1], paintB: [0.9, 0, 1], paintC: [0.9, 0, 1],
+ tv: [0.12, 0, 2.0], pv: [0.12, 0.2, 2.0], tesla_w: [0.15, 0.3, 2.5], ranger_g: [0.22, 0.5, 2.2], tint: [0.05, 0.3, 2.5],
+ rim: [0.25, 0.9, 2], white_hull: [0.2, 0, 2], poolwater: [0.05, 0, 2], spawater: [0.08, 0, 2], darkm: [0.5, 0.3, 1.2]
+};
+// fotótextúrák (CC0) a tex/ mappában: [fájl, minta mérete m-ben, erősség 0–1]
+const TEX = {
+ oak: ['wood_floor.jpg', 2.0, 0.85], oakfurn: ['wood_fine.jpg', 1.2, 0.7], hpl_oak: ['wood_fine.jpg', 1.2, 0.7], birch: ['wood_fine.jpg', 1.0, 0.5],
+ door: ['wood_fine.jpg', 1.4, 0.4], teak: ['wood_fine.jpg', 0.9, 0.8],
+ deck: ['wood_deck.jpg', 1.8, 0.6], deckz: ['wood_deck.jpg', 1.8, 0.6], clad: ['wood_clad.jpg', 2.0, 0.7], cladwood: ['wood_clad.jpg', 2.0, 0.7],
+ tile60: ['stone_tile.jpg', 1.5, 0.45], tiles: ['stone_tile.jpg', 1.2, 0.45], microcem: ['concrete.jpg', 2.5, 0.6],
+ concrete: ['concrete.jpg', 2.5, 0.8], plinth: ['concrete.jpg', 2.5, 0.3], slab: ['concrete.jpg', 1.5, 0.8], render: ['plaster.jpg', 2.0, 0.5],
+ stone: ['stone_rough.jpg', 1.0, 0.6], stonest: ['stone_rough.jpg', 1.0, 0.5], boatdeck: ['concrete.jpg', 2.0, 0.5],
+ gravel: ['gravel.jpg', 1.2, 0.9], gravel2: ['gravel.jpg', 1.2, 0.9], soil: ['soil.jpg', 1.5, 0.8], grass: ['grass.jpg', 2.5, 0.75], field: ['grass.jpg', 4.0, 0.6]
+};
+const NOISE_KINDS = new Set([4, 5, 6, 7, 8]);   // ezeknél fotótextúra esetén a számolt zaj kimarad
+export async function applyDetail(THREE, meshes, opt = {}){
  const done = new WeakSet();
+ const white = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); white.needsUpdate = true;
+ const texCache = {}, loader = new THREE.TextureLoader(), maxA = opt.renderer ? opt.renderer.capabilities.getMaxAnisotropy() : 4;
+ const want = opt.noTex ? [] : [...new Set(meshes.map(m => TEX[m.userData.mat] && TEX[m.userData.mat][0]).filter(Boolean))];
+ await Promise.all(want.map(f => loader.loadAsync('tex/' + f).then(t => {
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, maxA);
+  // átlagszín: a fotó csak mintát ad, a tervezett színt megtartjuk
+  const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d'); g.drawImage(t.image, 0, 0, 16, 16);
+  const d = g.getImageData(0, 0, 16, 16).data; let r = 0, gg = 0, b = 0; for (let i = 0; i < d.length; i += 4){ r += (d[i] / 255) ** 2.2; gg += (d[i + 1] / 255) ** 2.2; b += (d[i + 2] / 255) ** 2.2; }
+  t.userData.mean = new THREE.Vector3(r / 256, gg / 256, b / 256); texCache[f] = t;
+ }).catch(() => {})));
  for (const m of meshes){
-  const mt = m.material, k = KIND[m.userData.mat];
-  if (!k || !mt || done.has(mt) || !mt.isMeshStandardMaterial) continue; done.add(mt);
+  const mt = m.material, name = m.userData.mat, k = KIND[name], gl = GLOSS[name];
+  if (!mt || done.has(mt) || !mt.isMeshStandardMaterial) continue; done.add(mt);
+  if (gl){ mt.roughness = gl[0]; mt.metalness = gl[1]; mt.envMapIntensity = gl[2]; mt.needsUpdate = true; }
+  if (!k) continue;
+  const tx = TEX[name] && texCache[TEX[name][0]], useTex = !!tx && k[0] !== 9;
   mt.onBeforeCompile = sh => {
    sh.uniforms.uKind = {value: k[0]}; sh.uniforms.uSz = {value: k[1]};
+   sh.uniforms.uTex = {value: useTex ? tx : white}; sh.uniforms.uTexS = {value: useTex ? TEX[name][1] : 1};
+   sh.uniforms.uTexK = {value: useTex ? TEX[name][2] : 0}; sh.uniforms.uTexMean = {value: useTex ? tx.userData.mean : new THREE.Vector3(1, 1, 1)};
    sh.vertexShader = 'varying vec3 vWP; varying vec3 vWN;\n' + sh.vertexShader.replace('#include <begin_vertex>',
     '#include <begin_vertex>\n vWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vWN = normalize(mat3(modelMatrix) * objectNormal);');
+   const proc = (useTex && NOISE_KINDS.has(k[0])) ? '' : ' diffuseColor.rgb *= detailMul(vWP, normalize(vWN));';
+   const tex = useTex ? ` vec3 tC = triTex(vWP, normalize(vWN)); vec3 tR = clamp(tC / max(uTexMean, vec3(0.02)), 0.0, 2.5);
+ diffuseColor.rgb *= mix(vec3(1.0), tR, uTexK); float tL = dot(tR, vec3(0.3, 0.59, 0.11));` : '';
    sh.fragmentShader = GLSL + sh.fragmentShader.replace('#include <color_fragment>',
-    '#include <color_fragment>\n' + (k[0] === 9 ? MESH : ' diffuseColor.rgb *= detailMul(vWP, normalize(vWN));'));
+    '#include <color_fragment>\n' + (k[0] === 9 ? MESH : tex + proc));
+   if (useTex) sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>',
+    '#include <roughnessmap_fragment>\n roughnessFactor = clamp(roughnessFactor * mix(1.0, 1.35 - 0.35 * tL, 0.6 * uTexK), 0.03, 1.0);');
   };
   if (k[0] === 9) mt.side = THREE.DoubleSide;
-  mt.customProgramCacheKey = () => 'tlhd' + k[0] + '_' + k[1];
+  mt.customProgramCacheKey = () => 'tlhd' + k[0] + '_' + k[1] + (useTex ? '_t' + TEX[name][0] : '');
   mt.needsUpdate = true;
  }
 }

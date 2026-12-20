@@ -383,7 +383,7 @@ async function loadModel(){
   m.geometry.computeBoundsTree();
   meshes.push(m);
  });
- try { const {applyDetail} = await import('./detail.js'); applyDetail(THREE, meshes); } catch (e) { console.warn('detail', e); }
+ try { const {applyDetail} = await import('./detail.js'); $('ltxt').textContent = 'Anyagok…'; await applyDetail(THREE, meshes, {renderer, noTex: false}); } catch (e) { console.warn('detail', e); }
  for (const m of meshes) if (m.userData.mat === 'fencemesh'){ m.castShadow = false; m.userData.solid = false; }
  try { const {initLights} = await import('./lights.js'); lightCtl = await initLights({THREE, scene, camera, meshes, frameHooks, renderer, poolSize: XR_UA ? 3 : 8}); setSun(); } catch (e) { console.warn('lights', e); }
  scene.add(gltf.scene);
