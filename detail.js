@@ -1,4 +1,4 @@
-// Tunde Lakehouse 3D – anyagrészletek (ARCHITECT v4.6, 2026-12-17; v4.16: fényes/matt PBR-tábla + fotótextúrák, 2026-12-20)
+// Tunde Lakehouse 3D – anyagrészletek (ARCHITECT v4.6, 2026-12-17; v4.16: fényes/matt PBR-tábla + fotótextúrák; v4.17: fürdőcsempe, kályhafal palakő, 2026-12-20)
 // v4.16: a DESIGNER PBR-táblája (designer/vilagitas/3d-vilagitas-dekor-v1.md 7.) szerinti fényesség, és ha van tex/ fájl, triplanáris fotótextúra.
 // A modellnek nincs UV-ja, ezért a mintát a világkoordinátából számolja a shader (triplanáris vetítés):
 // függőleges homlokzati deszkák, teraszdeszkák illesztéssel, burkolat fugával, gyep- és kőtextúra, fa erezet.
@@ -6,7 +6,7 @@
 const KIND = {
  clad: [1, 0.14], cladwood: [1, 0.12],
  deck: [2, 0.145], deckz: [2, 0.145],
- tile60: [3, 0.6], tiles: [3, 0.3], oattile: [3, 0.3], microcem: [7, 1],
+ tile60: [3, 0.6], tiles: [3, 0.3], oattile: [3, 0.3], microcem: [7, 1], bathstone: [3, 0.6], ledgestone: [6, 1],
  grass: [4, 1], field: [4, 1],
  oak: [5, 1], oakfurn: [5, 1], hpl_oak: [5, 1], birch: [5, 1], door: [5, 1],
  stone: [6, 1], stonest: [6, 1], concrete: [6, 0.6], gravel: [8, 1], gravel2: [8, 1], plinth: [6, 0.6], slab: [6, 0.8],
@@ -76,7 +76,7 @@ const MESH = ` { vec3 aN = abs(normalize(vWN)); vec2 q = vec2(aN.x > aN.z ? vWP.
  else if (cov < 0.5) discard; } `;
 // v4.16 fényes/matt: [roughness, metalness, envMapIntensity]; null = marad a modell értéke
 const GLOSS = {
- tile60: [0.62, 0, 1.0], oattile: [0.28, 0, 1.6], tiles: [0.7, 0, 1], microcem: [0.62, 0, 1.2],
+ tile60: [0.62, 0, 1.0], oattile: [0.28, 0, 1.6], bathstone: [0.5, 0, 1.2], ledgestone: [0.75, 0, 1.0], tiles: [0.7, 0, 1], microcem: [0.62, 0, 1.2],
  oak: [0.55, 0, 1.0], oakfurn: [0.5, 0, 1.1], hpl_oak: [0.5, 0, 1.1], birch: [0.6, 0, 1], door: [0.7, 0, 1], teak: [0.55, 0, 1],
  blackglass: [0.07, 0, 2.5], sanitary: [0.15, 0, 2.0], ceramic: [0.28, 0, 1.8], mug: [0.3, 0, 1.6], mirror: [0.02, 1, 3],
  chrome: [0.07, 1, 3.0], steel: [0.32, 1, 2.0], brass: [0.28, 1, 2.0], alu: [0.42, 0.8, 1.5], blacksteel: [0.55, 0.6, 1.2],
@@ -92,7 +92,7 @@ const TEX = {
  oak: ['wood_floor.jpg', 1.6, 0.45], oakfurn: ['wood_fine.jpg', 1.2, 0.35], hpl_oak: ['wood_fine.jpg', 1.2, 0.25], birch: ['plywood.jpg', 1.25, 0.35],
  door: ['wood_fine.jpg', 1.4, 0.3], teak: ['wood_fine.jpg', 0.9, 0.45],
  tile60: ['limestone.jpg', 1.5, 0.25], tiles: ['limestone.jpg', 1.2, 0.25], microcem: ['limestone.jpg', 2.0, 0.4],
- stone: ['soapstone.jpg', 0.6, 0.4], linen: ['linen.jpg', 0.15, 0.3], linensand: ['linen.jpg', 0.15, 0.3],
+ stone: ['soapstone.jpg', 0.6, 0.4], bathstone: ['limestone.jpg', 1.5, 0.25], ledgestone: ['ledgestone.jpg', 0.9, 0.45], linen: ['linen.jpg', 0.15, 0.3], linensand: ['linen.jpg', 0.15, 0.3],
  // kert – GARDENER 3d-texturak-kert-v1.md (2026-12-20)
  deck: ['wood_deck.jpg', 1.2, 0.45], deckz: ['wood_deck.jpg', 1.2, 0.45], clad: ['wood_clad.jpg', 1.0, 0.5], cladwood: ['wood_clad.jpg', 1.0, 0.5],
  concrete: ['concrete.jpg', 1.5, 0.35], plinth: ['concrete.jpg', 1.5, 0.3], slab: ['concrete_fine.jpg', 1.0, 0.4], render: ['plaster.jpg', 2.0, 0.5],
