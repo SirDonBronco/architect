@@ -119,7 +119,7 @@ body.pinning #view canvas,body.editing #view canvas{cursor:crosshair}
 <div id="labels"></div>
 <aside class="panel" id="panel">
  <h1>Tunde Lakehouse</h1>
- <div class="sub">Szarvas, Holt-Körös · ház v12 (7,00 × 12,30 m, FFL +0,70, csavart cölöp) · kert KT-02 v9.5.13 (+v9.5.14 szomszéd) · belső DESIGNER v2 · 3D v4.13 · piros vonal = telekhatár</div>
+ <div class="sub">Szarvas, Holt-Körös · ház v12 (7,00 × 12,30 m, FFL +0,70, csavart cölöp) · kert KT-02 v9.5.13 (+v9.5.14 szomszéd) · belső DESIGNER v2 · 3D v4.14 · piros vonal = telekhatár</div>
  <button id="toggle" aria-expanded="true">Panel</button>
  <div class="body">
   <h2>Mód</h2>
@@ -581,8 +581,17 @@ loadModel().then(async () => {
      if (it.del || !eq(p, [0, 0, 0]) || r) ns.items[id] = it.del ? {p: [0, 0, 0], r: 0, del: true} : {p, r}; }
     for (const d of st.dups || []) if (!BK.dups.includes(d.key) && modelItems[d.src]) ns.dups.push(d); }
    store.set('edits.v412', ns); } } catch (e) { console.warn('mig412', e); }
+  // v4.14: a 2026-12-20-i beküldés a modellbe égetve; a helyben ezután tett módosítások különbségként átkerülnek
+  try { if (!store.get('edits.v414', null)){ const BK = /*BAKED2*/{"items":{"148":{"p":[0,0,0],"r":30},"149":{"p":[0,0,0],"r":30},"174":{"p":[0,0,-0.25],"r":0},"175":{"p":[0,0,0],"r":15},"176":{"p":[0,0,-0.3],"r":0},"230":{"p":[0,0,0],"r":-30},"248":{"p":[-0.03,0,0],"r":0},"279":{"del":true,"p":[-0.04,0,0],"r":90},"389":{"p":[-0.562,0,0],"r":0}},"dups":[]}/*END*/, st = store.get('edits.v412', null), ns = {items: {}, dups: [], groups: (st && st.groups) || []};
+   if (st){ const eq = (a, b) => a.every((x, i) => Math.abs(x - (b[i] || 0)) < 2e-3);
+    for (const [id, it] of Object.entries(st.items || {})){ if (!modelItems[+id]) continue; const bk = BK.items[id] || {p: [0, 0, 0], r: 0};
+     if (bk.del) continue;
+     const p = (it.p || [0, 0, 0]).map((x, i) => +(x - (bk.p || [0, 0, 0])[i]).toFixed(3)), r = Math.round(((it.r || 0) - (bk.r || 0)) * 10) / 10;
+     if (it.del || !eq(p, [0, 0, 0]) || r) ns.items[id] = it.del ? {p: [0, 0, 0], r: 0, del: true} : {p, r}; }
+    for (const d of st.dups || []) if (!BK.dups.includes(d.key) && modelItems[d.src]) ns.dups.push(d); }
+   store.set('edits.v414', ns); } } catch (e) { console.warn('mig414', e); }
   const {initEditor} = await import('./edit.js');
-  editor = initEditor({scene, camera, renderer, controls, meshes, applyLayers, store, $, on, setLayer, items: modelItems, modelVer: 'v412',
+  editor = initEditor({scene, camera, renderer, controls, meshes, applyLayers, store, $, on, setLayer, items: modelItems, modelVer: 'v414',
    getMode: () => mode, onFrame: f => frameHooks.push(f),
    goCam: (pos, tgt, cam) => { if (cam && cam.layers){ for (const [k, v] of Object.entries(cam.layers)) if (k in on) setLayer(k, v); applyLayers(); }
     if (cam && cam.mode === 'walk'){ setMode('walk'); placePlayer([pos.x, pos.y - EYE, pos.z], [tgt.x, tgt.y, tgt.z]); } else { setMode('orbit'); flyTo(pos, tgt); } }});
@@ -593,6 +602,7 @@ loadModel().then(async () => {
   const opApply = (id, t) => { const it = OPS.get(id), g = editor.extract(id); if (!g) return; const o = it.op, piv = g.userData.pivot, e = ease(t);
    const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(...o.ax), o.a * e), h = new THREE.Vector3(...o.h);
    const p = piv.clone().sub(h).applyQuaternion(q).add(h); if (o.T) p.add(new THREE.Vector3(...o.T).multiplyScalar(e));
+   if (o.k === 'roll'){ const H = it.bbox[5] - it.bbox[4]; g.position.copy(piv); g.position.y += H * 0.92 * e; g.quaternion.identity(); g.scale.set(1, 1 - 0.92 * e, 1); g.updateMatrixWorld(true); return; }   // v4.14: redőny felgördül
    g.position.copy(p); g.quaternion.copy(q); g.updateMatrixWorld(true); };
   for (const [id, it] of OPS){ const t0 = it.op.init ? 1 : 0; opS.set(id, {t: t0, target: t0}); if (t0) opApply(id, t0); }
   const opToggle = id => { const it = OPS.get(id); const ids = it.op.grp ? [...OPS.values()].filter(x => x.op.grp === it.op.grp).map(x => x.id) : [id];
