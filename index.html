@@ -131,8 +131,11 @@ body.pinning #view canvas,body.editing #view canvas{cursor:crosshair}
   <button id="twinBtn" class="wide" hidden title="A most látható állapot letöltése GLB-ként (ZIP), Twinmotionba importálható">Export Twinmotionhoz</button>
   <details class="dd" id="ddLayers"><summary>Rétegek <small id="layCnt"></small></summary><div class="ddb" id="layers"></div></details>
   <details class="dd" id="ddViews"><summary>Nézőpontok <small id="viewCur"></small></summary><div class="ddb views" id="views"></div></details>
-  <h2>Szerkesztés és visszajelzés</h2>
-  <div class="tools">
+  <h2 id="edH">Szerkesztés és visszajelzés</h2>
+  <p id="geoNote" hidden style="font-size:12px;opacity:.75;margin:4px 0">A szerkesztés és a visszajelzés csak magyarországi és svédországi hálózatról érhető el.</p>
+  <script>if (/(^|\.)github\.io$/i.test(location.hostname)) document.documentElement.classList.add('geo-lock');</script>
+  <style>.geo-lock #edTools, .geo-lock #eTools { display: none !important; }</style>
+  <div class="tools" id="edTools">
    <button id="eToggle" aria-pressed="false">Tárgyak szerkesztése</button>
    <button id="snapBtn">Pillanatkép + rajz</button>
    <button id="pinBtn" aria-pressed="false">Megjegyzés a modellre</button>
@@ -590,6 +593,13 @@ loadModel().then(async () => {
      if (it.del || !eq(p, [0, 0, 0]) || r) ns.items[id] = it.del ? {p: [0, 0, 0], r: 0, del: true} : {p, r}; }
     for (const d of st.dups || []) if (!BK.dups.includes(d.key) && modelItems[d.src]) ns.dups.push(d); }
    store.set('edits.v414', ns); } } catch (e) { console.warn('mig414', e); }
+  // v4.16: a szerkesztő felülete csak magyar és svéd IP-címről látszik (a nyilvános GitHub Pages-oldalon; a privát Claude-artifactban nincs szűrés).
+  // Böngészőoldali ellenőrzés: a felületet rejti, de nem valódi hozzáférés-védelem (az a Cloudflare országszabálya lenne).
+  (async () => { const pub = /(^|\.)github\.io$/i.test(location.hostname); if (!pub) return;
+   const hide = v => document.documentElement.classList.toggle('geo-lock', v); let cc = null;
+   try { cc = (await (await fetch('https://api.country.is/', {cache: 'no-store'})).json()).country; } catch (e) {}
+   if (!cc) try { cc = (await (await fetch('https://ipapi.co/country/', {cache: 'no-store'})).text()).trim(); } catch (e) {}
+   const ok = cc === 'HU' || cc === 'SE'; hide(!ok); $('geoNote').hidden = ok; })();
   const {initEditor} = await import('./edit.js');
   editor = initEditor({scene, camera, renderer, controls, meshes, applyLayers, store, $, on, setLayer, items: modelItems, modelVer: 'v414',
    getMode: () => mode, onFrame: f => frameHooks.push(f),
