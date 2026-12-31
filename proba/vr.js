@@ -147,7 +147,7 @@ export function initVR(c){
   ['bake', 'Fény: ' + (c.bakeOn && c.bakeOn() ? 'valósághű nappal (rögzített)' : 'mozgatható nap')],
   ['sun+', 'Napszak +1 óra  (' + sunTxt() + ')'], ['sun-', 'Napszak −1 óra'], ['mon+', 'Hónap +1'],
   ['L:teto', 'Tető és emelet: ' + onoff('teto')], ['L:butor', 'Bútorok: ' + onoff('butor')], ['L:kert', 'Kert: ' + onoff('kert')],
-  ['L:fak', 'Fák: ' + onoff('fak')], ['L:kornyezet', 'Környezet: ' + onoff('kornyezet')],
+  ['L:fak', 'Fák: ' + onoff('fak')], ...(window.__el ? [['E:villany', 'Kapcsolók, aljzatok: ' + (window.__el.state.villany ? 'be' : 'ki')], ['E:villanyjel', 'Villany kiemelése: ' + (window.__el.state.villanyjel ? 'be' : 'ki')]] : []), ['L:kornyezet', 'Környezet: ' + onoff('kornyezet')],
   ['tmode', 'Fordulás: ' + (smoothTurn ? 'folyamatos' : 'ugró 30°')], ['up', 'Magasabbra (+1 m)'], ['down', 'Alacsonyabbra (−1 m)'],
   ['close', 'Menü bezárása'], ['exit', 'Kilépés a VR-ből']]);
  let smoothTurn = true;
@@ -198,6 +198,7 @@ export function initVR(c){
   if (k === 'mon+'){ monStep && monStep(1); return keep(); }
   if (k.startsWith('L:')){ const id = k.slice(2), v = on[id] === false;
    if (id === 'teto'){ setLayer('teto', v); setLayer('emelet', v); } else setLayer(id, v); applyLayers(); return keep(); }
+  if (k.startsWith('E:')){ const id = k.slice(2), e = window.__el, v = !e.state[id]; e.setLayer(id, v); if (id === 'villanyjel' && v) e.setLayer('villany', true); return keep(); }
   if (k === 'tmode'){ smoothTurn = !smoothTurn; return keep(); }
   if (k === 'start' && startPose){ setLayer('teto', true); setLayer('emelet', true); applyLayers(); placeHead(startPose.pos, startPose.look, true); }
   else if (k.startsWith('view:')){
@@ -271,23 +272,28 @@ export function initVR(c){
  // v4.10: VR-ben a nagy, egész telket átfogó összevont mesh-ek 6 m-es cellákra bontva (közös csúcspufferrel), így a látómezőn
  // kívüli részeket a GPU meg sem kapja; az eredeti mesh láthatatlan gömböt kap (rajzolásból kiesik, sugárkövetésben marad)
  const CELL = 6, chunks = []; let chunked = false;  /* CELL: ennél kisebb kiterjedésű mesh nem bomlik */ const FAR = new THREE.Sphere(new V3(0, -1e7, 0), 0);
+ // v4.19: egy ajtó, ablak nyitásakor vagy tárgy mozgatásakor a szárny háromszögei kikerülnek az összevont mesh indexéből; ilyenkor a cellák
+ // indexét is frissíteni kell, különben a kilincs, fogantyú a zárt helyén is látszik
+ function cellsOf(m){
+  const g = m.geometry, P = g.attributes.position, ix = g.index.array, cells = new Map(), w = new V3();
+  for (let t = 0; t < ix.length; t += 3){
+   w.set(0, 0, 0); for (let k = 0; k < 3; k++){ w.x += P.getX(ix[t + k]); w.y += P.getY(ix[t + k]); w.z += P.getZ(ix[t + k]); }
+   w.multiplyScalar(1 / 3).applyMatrix4(m.matrixWorld);
+   // a ház körül (x −3…10, z −3…16) egy cella; kívül 8 körcikk × 2 gyűrű (40 m-ig és azon túl) – mesh-enként legfeljebb 17 rajzolás
+   const dx = w.x - 3.5, dz = w.z - 6.2, inH = w.x > -3 && w.x < 10 && w.z > -3 && w.z < 16;
+   const key = inH ? 'h' : (Math.floor((Math.atan2(dz, dx) + Math.PI) / (2 * Math.PI) * 8) % 8) + (Math.hypot(dx, dz) < 40 ? 'n' : 'f'); let a = cells.get(key); if (!a) cells.set(key, a = []); a.push(ix[t], ix[t + 1], ix[t + 2]);
+  }
+  return cells;
+ }
  function buildChunks(){
   const bb = new THREE.Box3();
   for (const m of meshes.slice()){
    if (m.userData.itemPart || !m.geometry.index || m.isInstancedMesh || Array.isArray(m.material)) continue;
-   const g = m.geometry; g.computeBoundingBox(); bb.copy(g.boundingBox).applyMatrix4(m.matrixWorld);
+   const g = m.geometry, P = g.attributes.position; g.computeBoundingBox(); bb.copy(g.boundingBox).applyMatrix4(m.matrixWorld);
    if (Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) < 2 * CELL) continue;
    m.updateWorldMatrix(true, false);
-   const P = g.attributes.position, ix = g.index.array, cells = new Map(), w = new V3();
-   for (let t = 0; t < ix.length; t += 3){
-    w.set(0, 0, 0); for (let k = 0; k < 3; k++){ w.x += P.getX(ix[t + k]); w.y += P.getY(ix[t + k]); w.z += P.getZ(ix[t + k]); }
-    w.multiplyScalar(1 / 3).applyMatrix4(m.matrixWorld);
-    // a ház körül (x −3…10, z −3…16) egy cella; kívül 8 körcikk × 2 gyűrű (40 m-ig és azon túl) – mesh-enként legfeljebb 17 rajzolás
-    const dx = w.x - 3.5, dz = w.z - 6.2, inH = w.x > -3 && w.x < 10 && w.z > -3 && w.z < 16;
-    const key = inH ? 'h' : (Math.floor((Math.atan2(dz, dx) + Math.PI) / (2 * Math.PI) * 8) % 8) + (Math.hypot(dx, dz) < 40 ? 'n' : 'f'); let a = cells.get(key); if (!a) cells.set(key, a = []); a.push(ix[t], ix[t + 1], ix[t + 2]);
-   }
-   if (cells.size < 2) continue;
-   for (const a of cells.values()){
+   const cells = cellsOf(m); if (cells.size < 2) continue;
+   for (const [key, a] of cells){
     const cg = new THREE.BufferGeometry(); for (const [n, at] of Object.entries(g.attributes)) cg.setAttribute(n, at);
     cg.setIndex(new THREE.BufferAttribute(new Uint32Array(a), 1));
     // a befoglaló gömb csak a cella csúcsaiból (a computeBoundingSphere a teljes közös csúcspuffert nézné)
@@ -295,19 +301,24 @@ export function initVR(c){
     cg.boundingBox = cb; cg.boundingSphere = cb.getBoundingSphere(new THREE.Sphere());
     const cm = new THREE.Mesh(cg, m.material); cm.castShadow = m.castShadow; cm.receiveShadow = m.receiveShadow; cm.renderOrder = m.renderOrder;
     cm.matrixAutoUpdate = false; cm.matrix.copy(m.matrixWorld); cm.matrixWorld.copy(m.matrixWorld); cm.matrixWorldAutoUpdate = false;
-    cm.visible = false; cm.userData.vrChunk = true; scene.add(cm); chunks.push([cm, m]);
+    cm.visible = false; cm.userData.vrChunk = true; cm.userData.key = key; scene.add(cm); chunks.push([cm, m]);
    }
-   m.userData.vrChunked = true;
+   m.userData.vrChunked = true; m.userData.vrIx = g.index;
   }
  }
+ function refreshChunks(){
+  for (const m of meshes){ if (!m.userData.vrChunked || m.geometry.index === m.userData.vrIx) continue;
+   m.userData.vrIx = m.geometry.index; const cells = cellsOf(m);
+   for (const [cm, s] of chunks) if (s === m) cm.geometry.setIndex(new THREE.BufferAttribute(new Uint32Array(cells.get(cm.userData.key) || []), 1)); }
+ }
  function setChunks(v){
-  if (v && !chunked){ buildChunks(); chunked = true; }
+  if (v && !chunked){ buildChunks(); chunked = true; } else if (v) refreshChunks();
   for (const m of meshes) if (m.userData.vrChunked){ if (v) m.boundingSphere = FAR; else delete m.boundingSphere; }
   for (const [cm, m] of chunks) cm.visible = v && m.visible;
   live = v;
  }
  let live = false;
- function syncChunks(){ if (live) for (const [cm, m] of chunks) cm.visible = m.visible; }
+ function syncChunks(){ if (!live) return; refreshChunks(); for (const [cm, m] of chunks) cm.visible = m.visible; }
 
  let saved = null;
  async function enter(){
@@ -344,6 +355,6 @@ export function initVR(c){
   navigator.xr.isSessionSupported('immersive-vr').then(ok => { btn.hidden = false; btn.dataset.state = ok ? 'ok' : 'no'; if (!ok) btn.onclick = () => toast('Nem találok VR-headsetet. A Meta Quest 3 beépített böngészőjében nyisd meg ezt az oldalt, és ott nyomd meg a VR gombot.'); })
    .catch(e => { btn.hidden = false; btn.dataset.state = 'blocked'; btn.onclick = () => toast('A VR itt le van tiltva (' + (e.name || 'hiba') + '): a beágyazott nézőben a böngésző nem engedi a VR-t.'); });
  }
- tick.dbg = {setChunks, chunks, headPos, turn, teleport, rig};
+ tick.dbg = {setChunks, syncChunks, chunks, headPos, turn, teleport, rig};
  return tick;
 }

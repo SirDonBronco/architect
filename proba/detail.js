@@ -12,7 +12,7 @@ const KIND = {
  stone: [6, 1], stonest: [6, 1], concrete: [6, 0.6], gravel: [8, 1], gravel2: [8, 1], plinth: [6, 0.6], slab: [6, 0.8],
  render: [7, 1], wallin: [7, 1], soil: [8, 0.7],
  // v4.8
- teak: [5, 1], sandwall: [7, 1], oat: [7, 1], fencemesh: [9, 0.05], jute: [10, 0.012], wicker: [10, 0.02], rug: [10, 0.008],
+ teak: [5, 1], sandwall: [7, 1], oat: [7, 1], fencemesh: [9, 0.05], rattan: [9, 0.011], lombmag: [12, 1], bark: [13, 1], jute: [10, 0.012], wicker: [10, 0.02], rug: [10, 0.008],
  linen: [11, 1], linensand: [11, 1], boucle: [11, 1], wool: [11, 1], ncs_green: [11, 1], sandcush: [11, 1], fabric2: [11, 1], greencord: [10, 0.006], bimini: [11, 1], boatdeck: [6, 0.5]
 };
 const GLSL = `
@@ -65,15 +65,17 @@ vec3 detailMul(vec3 P, vec3 N){
  } else if (uKind == 11){ // textil: finom szövés és gyűrődés
   m = (0.94 + 0.08 * fbm(uv * 9.0)) * (0.97 + 0.04 * sin(uv.x * 900.0) * sin(uv.y * 900.0));
  }
+ if (uKind == 12){ vec2 q = floorish ? P.xz : vec2(P.x + P.z, P.y); float a1 = vn(q * 17.0), b1 = vn(q * 41.0 + 3.7); m = 0.16 + 1.7 * smoothstep(0.42, 0.95, a1 * 0.55 + b1 * 0.5); }
+ else if (uKind == 13){ vec2 q = vec2((P.x + P.z) * 0.7 + 0.03 * fbm(P.xy * 2.0), P.y); float r1 = abs(vn(vec2(q.x * 22.0, q.y * 2.6)) - 0.5) * 2.0; m = (0.42 + 0.75 * smoothstep(0.05, 0.6, r1)) * (0.8 + 0.4 * vn(vec2(q.x * 60.0, q.y * 14.0))) * (0.85 + 0.3 * fbm(P.xy * 0.8)); }
  return vec3(m);
 }
 `;
 // v4.8: drótfonat (rombusz 5 cm): a szálakon kívül eldobott pixel; távolról rácsos áttetszés
 const MESH = ` { vec3 aN = abs(normalize(vWN)); vec2 q = vec2(aN.x > aN.z ? vWP.z : vWP.x, vWP.y) / uSz;
  vec2 d = vec2(q.x + q.y, q.x - q.y) * 0.7071; vec2 f = abs(fract(d) - 0.5); vec2 fw = fwidth(d);
- float w = 0.06; float cov = max(smoothstep(w + fw.x, w, 0.5 - f.x), smoothstep(w + fw.y, w, 0.5 - f.y));
- if (max(fw.x, fw.y) > 0.35){ float r = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453); if (r > 0.22) discard; }
- else if (cov < 0.5) discard; } `;
+ float w = uSz < 0.03 ? 0.2 : 0.06; float cov = max(smoothstep(w + fw.x, w, 0.5 - f.x), smoothstep(w + fw.y, w, 0.5 - f.y));
+ if (max(fw.x, fw.y) > 0.35){ float r = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453); if (r > (uSz < 0.03 ? 2.0 : 0.22)) discard; }
+ else if (cov < 0.5 && !(uSz < 0.03 && max(fw.x, fw.y) > 0.22)) discard; } `;
 // v4.16 fényes/matt: [roughness, metalness, envMapIntensity]; null = marad a modell értéke
 const GLOSS = {
  tile60: [0.62, 0, 1.0], oattile: [0.28, 0, 1.6], bathstone: [0.5, 0, 1.2], ledgestone: [0.75, 0, 1.0], tiles: [0.7, 0, 1], microcem: [0.62, 0, 1.2],
