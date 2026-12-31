@@ -86,7 +86,7 @@ const GLOSS = {
  deck: [0.78, 0, 1], deckz: [0.78, 0, 1], clad: [0.8, 0, 1], cladwood: [0.8, 0, 1], plinth: [0.75, 0, 1], render: [0.92, 0, 1],
  wallin: [0.9, 0, 1], sandwall: [0.9, 0, 1], paintA: [0.9, 0, 1], paintB: [0.9, 0, 1], paintC: [0.9, 0, 1],
  tv: [0.12, 0, 2.0], pv: [0.12, 0.2, 2.0], tesla_w: [0.15, 0.3, 2.5], ranger_g: [0.22, 0.5, 2.2], tint: [0.05, 0.3, 2.5],
- rim: [0.25, 0.9, 2], carwhite: [0.14, 0, 2.2], cargrey: [0.2, 0.35, 2.2], carglass: [0.04, 0, 2.5], headl: [0.06, 0.3, 2.5], wheelg: [0.32, 0.7, 1.8], galv: [0.42, 0.85, 1.6], spashell: [0.14, 0, 1.8], antr: [0.55, 0.1, 1.1], white_hull: [0.2, 0, 2], poolwater: [0.05, 0, 2], spawater: [0.08, 0, 2], darkm: [0.5, 0.3, 1.2]
+ rim: [0.25, 0.9, 2], carwhite: [0.18, 0.35, 2.2], cargrey: [0.2, 0.1, 2.2], carglass: [0.04, 0, 2.5], headl: [0.06, 0.3, 2.5], wheelg: [0.32, 0.7, 1.8], galv: [0.42, 0.85, 1.6], spashell: [0.14, 0, 1.8], antr: [0.55, 0.1, 1.1], white_hull: [0.2, 0, 2], poolwater: [0.05, 0, 2], spawater: [0.08, 0, 2], darkm: [0.5, 0.3, 1.2]
 };
 // fotótextúrák (CC0) a tex/ mappában: [fájl, minta mérete m-ben, erősség 0–1]
 const TEX = {
