@@ -12,8 +12,8 @@ const KIND = {
  stone: [6, 1], stonest: [6, 1], concrete: [6, 0.6], gravel: [8, 1], gravel2: [8, 1], plinth: [6, 0.6], slab: [6, 0.8],
  render: [7, 1], wallin: [7, 1], soil: [8, 0.7],
  // v4.8
- teak: [5, 1], sandwall: [7, 1], oat: [7, 1], fencemesh: [9, 0.05], rattan: [9, 0.011], lombmag: [12, 1], bark: [13, 1], jute: [10, 0.012], wicker: [10, 0.02], rug: [10, 0.008],
- linen: [11, 1], linensand: [11, 1], boucle: [11, 1], wool: [11, 1], ncs_green: [11, 1], sandcush: [11, 1], fabric2: [11, 1], greencord: [10, 0.006], bimini: [11, 1], boatdeck: [6, 0.5]
+ teak: [5, 1], sandwall: [7, 1], oat: [7, 1], fencemesh: [9, 0.05], rattan: [9, 0.011], lombmag: [12, 1], bark: [6, 1], barkw: [6, 1], barkp: [6, 1], barkt: [6, 1], barks: [6, 1], limest: [6, 1], ceram: [6, 1], jute: [10, 0.012], wicker: [10, 0.02], rug: [10, 0.008],
+ linen: [11, 1], linensand: [11, 1], boucle: [11, 1], wool: [11, 1], ncs_green: [11, 1], sage: [11, 1], weaver: [11, 1], paloma: [11, 1], sandcush: [11, 1], fabric2: [11, 1], greencord: [10, 0.006], bimini: [11, 1], boatdeck: [6, 0.5]
 };
 const GLSL = `
 varying vec3 vWP; varying vec3 vWN;
@@ -65,7 +65,7 @@ vec3 detailMul(vec3 P, vec3 N){
  } else if (uKind == 11){ // textil: finom szövés és gyűrődés
   m = (0.94 + 0.08 * fbm(uv * 9.0)) * (0.97 + 0.04 * sin(uv.x * 900.0) * sin(uv.y * 900.0));
  }
- if (uKind == 12){ vec2 q = floorish ? P.xz : vec2(P.x + P.z, P.y); float a1 = vn(q * 17.0), b1 = vn(q * 41.0 + 3.7); m = 0.16 + 1.7 * smoothstep(0.42, 0.95, a1 * 0.55 + b1 * 0.5); }
+ if (uKind == 12){ vec2 q = floorish ? P.xz : vec2(P.x + P.z, P.y); float a1 = vn(q * 17.0), b1 = vn(q * 41.0 + 3.7); m = 0.34 + 1.4 * smoothstep(0.42, 0.95, a1 * 0.55 + b1 * 0.5); }
  else if (uKind == 13){ vec2 q = vec2((P.x + P.z) * 0.7 + 0.03 * fbm(P.xy * 2.0), P.y); float r1 = abs(vn(vec2(q.x * 22.0, q.y * 2.6)) - 0.5) * 2.0; m = (0.42 + 0.75 * smoothstep(0.05, 0.6, r1)) * (0.8 + 0.4 * vn(vec2(q.x * 60.0, q.y * 14.0))) * (0.85 + 0.3 * fbm(P.xy * 0.8)); }
  return vec3(m);
 }
@@ -86,7 +86,7 @@ const GLOSS = {
  deck: [0.78, 0, 1], deckz: [0.78, 0, 1], clad: [0.8, 0, 1], cladwood: [0.8, 0, 1], plinth: [0.75, 0, 1], render: [0.92, 0, 1],
  wallin: [0.9, 0, 1], sandwall: [0.9, 0, 1], paintA: [0.9, 0, 1], paintB: [0.9, 0, 1], paintC: [0.9, 0, 1],
  tv: [0.12, 0, 2.0], pv: [0.12, 0.2, 2.0], tesla_w: [0.15, 0.3, 2.5], ranger_g: [0.22, 0.5, 2.2], tint: [0.05, 0.3, 2.5],
- rim: [0.25, 0.9, 2], white_hull: [0.2, 0, 2], poolwater: [0.05, 0, 2], spawater: [0.08, 0, 2], darkm: [0.5, 0.3, 1.2]
+ rim: [0.25, 0.9, 2], carwhite: [0.14, 0, 2.2], cargrey: [0.2, 0.35, 2.2], carglass: [0.04, 0, 2.5], headl: [0.06, 0.3, 2.5], wheelg: [0.32, 0.7, 1.8], galv: [0.42, 0.85, 1.6], spashell: [0.14, 0, 1.8], antr: [0.55, 0.1, 1.1], white_hull: [0.2, 0, 2], poolwater: [0.05, 0, 2], spawater: [0.08, 0, 2], darkm: [0.5, 0.3, 1.2]
 };
 // fotótextúrák (CC0) a tex/ mappában: [fájl, minta mérete m-ben, erősség 0–1]
 const TEX = {
@@ -94,9 +94,11 @@ const TEX = {
  oak: ['wood_floor.jpg', 1.6, 0.45], oakfurn: ['wood_fine.jpg', 1.2, 0.35], hpl_oak: ['wood_fine.jpg', 1.2, 0.25], birch: ['plywood.jpg', 1.25, 0.35],
  door: ['wood_fine.jpg', 1.4, 0.3], teak: ['wood_fine.jpg', 0.9, 0.45],
  tile60: ['limestone.jpg', 1.5, 0.25], tiles: ['limestone.jpg', 1.2, 0.25], microcem: ['limestone.jpg', 2.0, 0.4],
+ wallin: ['roller.jpg', 0.5, 0.55], sandwall: ['roller.jpg', 0.5, 0.55],
  stone: ['soapstone.jpg', 0.6, 0.4], bathstone: ['limestone.jpg', 1.5, 0.25], ledgestone: ['ledgestone.jpg', 0.9, 0.45], linen: ['linen.jpg', 0.15, 0.3], linensand: ['linen.jpg', 0.15, 0.3],
  // kert – GARDENER 3d-texturak-kert-v1.md (2026-12-20)
  deck: ['wood_deck.jpg', 1.2, 0.45], deckz: ['wood_deck.jpg', 1.2, 0.45], clad: ['wood_clad.jpg', 1.0, 0.5], cladwood: ['wood_clad.jpg', 1.0, 0.5],
+ bark: ['bark_b.jpg', 1.5, 0.95], barkw: ['bark_b.jpg', 1.7, 0.95], barkp: ['bark_p.jpg', 0.8, 0.9], barkt: ['bark_t.jpg', 0.7, 0.85], barks: ['bark_s.jpg', 1.2, 0.4], limest: ['limestone.jpg', 0.9, 0.8], ceram: ['concrete_fine.jpg', 0.8, 0.35],
  concrete: ['concrete.jpg', 1.5, 0.35], plinth: ['concrete.jpg', 1.5, 0.3], slab: ['concrete_fine.jpg', 1.0, 0.4], render: ['plaster.jpg', 2.0, 0.5],
  stonest: ['stone_rough.jpg', 1.0, 0.55], boatdeck: ['concrete.jpg', 2.0, 0.4],
  gravel: ['gravel.jpg', 0.8, 0.7], gravel2: ['gravel.jpg', 0.8, 0.7], soil: ['mulch.jpg', 1.5, 0.5], grass: ['grass.jpg', 2.5, 0.35], field: ['grass.jpg', 4.0, 0.35]

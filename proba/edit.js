@@ -74,6 +74,7 @@ export function initEditor(ctx){
     P[o] = p.getX(vi) - piv.x; P[o + 1] = p.getY(vi) - piv.y; P[o + 2] = p.getZ(vi) - piv.z;
     N[o] = nr.getX(vi); N[o + 1] = nr.getY(vi); N[o + 2] = nr.getZ(vi); o += 3; if (LU){ LU[ol++] = lu.getX(vi); LU[ol++] = lu.getY(vi); } }
    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(N, 3)); if (LU) geo.setAttribute('lmuv', new THREE.BufferAttribute(LU, 2));
+   if (mesh.userData.mat === 'art' && src.attributes.uv){ const uv = src.attributes.uv, UV = new Float32Array(tris.length * 6); let q = 0; for (const t of tris) for (let k = 0; k < 3; k++){ const vi = ix(3 * t + k); UV[q++] = uv.getX(vi); UV[q++] = uv.getY(vi); } geo.setAttribute('uv', new THREE.BufferAttribute(UV, 2)); }
    geo.computeBoundsTree && geo.computeBoundsTree();
    const nm = new THREE.Mesh(geo, mesh.material); nm.castShadow = mesh.castShadow; nm.receiveShadow = true; nm.renderOrder = mesh.renderOrder;
    nm.userData = {tags: mesh.userData.tags, mat: mesh.userData.mat, solid: mesh.userData.solid, itemPart: true};
