@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tunde Lakehouse – 3D próba v4.19</title>
+<title>Tunde Lakehouse – 3D próba v4.21</title>
 <meta name="claude:search" content="Böngészőben futó, körbejárható 3D modell egy vízparti nyaralóról és kertjéről, a folyó mindkét partjával, fákkal és környezettel. Kívülről forgatható, belülről első személyű sétával bejárható, alapbútorokkal. Rétegkapcsolókkal a tető, az emelet, a bútorok, a kert, a fák és a környezet külön ki- és bekapcsolható, előre beállított nézőpontokkal.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
@@ -119,7 +119,7 @@ body.pinning #view canvas,body.editing #view canvas{cursor:crosshair}
 <div id="labels"></div>
 <aside class="panel" id="panel">
  <h1>Tunde Lakehouse</h1>
- <div class="sub">Szarvas, Holt-Körös · ház v12 (7,00 × 12,30 m, FFL +0,70, csavart cölöp) · kert KT-02 v9.5.13 (+v9.5.14 szomszéd) · belső DESIGNER v2 · 3D v4.20 próba · piros vonal = telekhatár</div>
+ <div class="sub">Szarvas, Holt-Körös · ház v12 (7,00 × 12,30 m, FFL +0,70, csavart cölöp) · kert KT-02 v9.5.13 (+v9.5.14 szomszéd) · belső DESIGNER v2 · 3D v4.21 próba · piros vonal = telekhatár</div>
  <button id="toggle" aria-expanded="true">Panel</button>
  <div class="body">
   <h2>Mód</h2>
@@ -707,6 +707,8 @@ loadModel().then(async () => {
    store.set('edits.v417', ns); } } catch (e) { console.warn('mig417', e); }   // v4.17: a 3. beégetett módosításkör (napozóágyak +75°, forgófotel −30°)
   // v4.19: a tetőterasz foteljei, az ülőgarnitúra már a modellben a jó helyen állnak; a korábbi helyi szerkesztésük kimarad
   try { if (!store.get('edits.v419', null)){ const st = store.get('edits.v417', null); if (st){ const ns = JSON.parse(JSON.stringify(st)); for (const k of [174, 175, 417, 418, 419, 420, 421, 340, 341, 342, 343]) delete (ns.items || {})[k]; store.set('edits.v419', ns); } } } catch (e) { console.warn('mig419', e); }
+  // v4.21: az emeleti teraszok új bútorai és a hajó már a modellben a jó helyen állnak; a régi bútorok helyi szerkesztése kimarad
+  try { if (!store.get('edits.v421', null)){ const st = store.get('edits.v419', null); if (st){ const ns = JSON.parse(JSON.stringify(st)); for (const k of [144, 145, 146, 174, 175, 176, 308, 395]) delete (ns.items || {})[k]; store.set('edits.v421', ns); } } } catch (e) { console.warn('mig421', e); }
   // v4.16: a szerkesztő felülete csak magyar és svéd IP-címről látszik (a nyilvános GitHub Pages-oldalon; a privát Claude-artifactban nincs szűrés).
   // Böngészőoldali ellenőrzés: a felületet rejti, de nem valódi hozzáférés-védelem (az a Cloudflare országszabálya lenne).
   (async () => { const pub = /(^|\.)github\.io$/i.test(location.hostname); if (!pub) return;
@@ -715,7 +717,7 @@ loadModel().then(async () => {
    if (!cc) try { cc = (await (await fetch('https://ipapi.co/country/', {cache: 'no-store'})).text()).trim(); } catch (e) {}
    const ok = cc === 'HU' || cc === 'SE'; hide(!ok); $('geoNote').hidden = ok; })();
   const {initEditor} = await import('./edit.js');
-  editor = initEditor({scene, camera, renderer, controls, meshes, applyLayers, store, $, on, setLayer, items: modelItems, modelVer: 'v419',
+  editor = initEditor({scene, camera, renderer, controls, meshes, applyLayers, store, $, on, setLayer, items: modelItems, modelVer: 'v421',
    getMode: () => mode, onFrame: f => frameHooks.push(f),
    goCam: (pos, tgt, cam) => { if (cam && cam.layers){ for (const [k, v] of Object.entries(cam.layers)) if (k in on) setLayer(k, v); applyLayers(); }
     if (cam && cam.mode === 'walk'){ setMode('walk'); placePlayer([pos.x, pos.y - EYE, pos.z], [tgt.x, tgt.y, tgt.z]); } else { setMode('orbit'); flyTo(pos, tgt); } }});
@@ -732,7 +734,7 @@ loadModel().then(async () => {
   const opToggle = id => { const it = OPS.get(id); const ids = it.op.grp ? [...OPS.values()].filter(x => x.op.grp === it.op.grp).map(x => x.id) : [id];
    const tgt = opS.get(id).target > 0.5 ? 0 : 1; ids.forEach((k, i) => { const s = opS.get(k); s.target = tgt; s.delay = it.op.k === 'fold' ? (tgt ? Math.min(i, 8 - i) : 4 - Math.min(i, 8 - i)) * 0.06 : 0; }); };
   frameHooks.push(dt => { for (const [id, s] of opS){ if (s.t === s.target) continue; if (s.delay > 0){ s.delay -= dt; continue; }
-   const d = s.target - s.t; s.t += Math.sign(d) * Math.min(Math.abs(d), dt / 0.9); opApply(id, s.t); shadowDirty(2); } });
+   const d = s.target - s.t; s.t += Math.sign(d) * Math.min(Math.abs(d), dt / 0.9); opApply(id, s.t); if (!renderer.xr.isPresenting) shadowDirty(2); else if (Math.abs(s.target - s.t) < 1e-6) shadowDirty(1); } });
   let opDown = null; const opRay = new THREE.Raycaster();
   renderer.domElement.addEventListener('pointerdown', e => { opDown = {x: e.clientX, y: e.clientY, t: performance.now()}; }, true);
   renderer.domElement.addEventListener('pointerup', e => {
@@ -747,8 +749,9 @@ loadModel().then(async () => {
   window.__lh.opToggle = opToggle; window.__lh.OPS = OPS; window.__lh.opS = opS;
   // v4.4: VR mód (WebXR) – Meta Quest 3 beépített böngészője
   try { const {initVR} = await import('./vr.js');
-   vrTick = initVR({bakeOn: () => baked, bakeSet: v => setBaked(v), THREE, renderer, scene, camera, meshes, solids, floors, player, sunStep: d => { const e = $('sun'); e.value = Math.min(+e.max, Math.max(+e.min, +e.value + d)); e.dispatchEvent(new Event('input', {bubbles: true})); }, monStep: d => { const e = $('mon'); e.value = (+e.value + d - 1 + 12) % 12 + 1; e.dispatchEvent(new Event('input', {bubbles: true})); }, OPS, opToggle, views: VIEWS, setLayer, applyLayers, on, btn: $('mVR'), toast: t => { const e = $('toast'); if (!e) return; e.textContent = t; e.hidden = false; clearTimeout(e._t); e._t = setTimeout(() => e.hidden = true, 6000); },
+   vrTick = initVR({bake: () => bake, shadowPending: () => shadowFrames > 0, bakeOn: () => baked, bakeSet: v => setBaked(v), THREE, renderer, scene, camera, meshes, solids, floors, player, sunStep: d => { const e = $('sun'); e.value = Math.min(+e.max, Math.max(+e.min, +e.value + d)); e.dispatchEvent(new Event('input', {bubbles: true})); }, monStep: d => { const e = $('mon'); e.value = (+e.value + d - 1 + 12) % 12 + 1; e.dispatchEvent(new Event('input', {bubbles: true})); }, OPS, opToggle, views: VIEWS, setLayer, applyLayers, on, btn: $('mVR'), toast: t => { const e = $('toast'); if (!e) return; e.textContent = t; e.hidden = false; clearTimeout(e._t); e._t = setTimeout(() => e.hidden = true, 6000); },
     onEnter: () => document.body.classList.add('xr'), onExit: () => document.body.classList.remove('xr')});
+   if (XR_UA && navigator.xr) vrTick.dbg.prepFast();
    window.__lh.vr = vrTick;
   } catch (e) { console.warn('VR', e); }
   // v4.4: export Twinmotionhoz (a most látható, szerkesztett állapot GLB-ként, ZIP-ben)

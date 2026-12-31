@@ -120,6 +120,7 @@ export function initVR(c){
   const hp2 = headPos(); rig.position.x += pos[0] - hp2.x; rig.position.z += pos[2] - hp2.z; rig.position.y = y;
  }
  function act(st){
+  if (!menu.visible && !st.aim && st.src){ const r = rayProbe(st, vis()); if (r) st.hit = r; else if (st.hit && st.hit.kind === 'op') st.hit = null; }
   const h = st.hit; if (!h) return;
   if (h.kind === 'menu'){ if (h.row >= 0) menuPick(h.row); }
   else if (h.kind === 'op') opToggle(h.id);
@@ -224,8 +225,16 @@ export function initVR(c){
 
  const fw = new V3(), rt = new V3();
  const pressed = (st, i) => { const b = st.src && st.src.gamepad && st.src.gamepad.buttons[i]; return !!(b && b.pressed); };
+ // v4.21: ha a képkockaidő tartósan hosszú, a felbontás lépcsőnként csökken (1,0 → 0,7), nyugalomban visszanő
+ let vpS = 1, vpT = 0, vpA = 1 / 72, vpHold = 0, vpLast = 0, fc = 0;
+ function adapt(){
+  const now = performance.now(), d = Math.min(0.1, (now - vpLast) / 1000); vpLast = now; vpA += (d - vpA) * 0.04; vpT += d; vpHold -= d;
+  if (vpT > 0.7){ if (vpA > 1 / 62 && vpS > 0.7){ vpS = Math.max(0.7, vpS - 0.1); vpT = 0; vpHold = 12; } else if (vpA < 1 / 68 && vpS < 1 && vpHold <= 0){ vpS = Math.min(1, vpS + 0.1); vpT = 0; vpHold = 6; } }
+  try { const f = renderer.xr.getFrame(), ps = f && f.getViewerPose(renderer.xr.getReferenceSpace()); if (ps) for (const v of ps.views) if (v.requestViewportScale) v.requestViewportScale(vpS); } catch (e) {}
+ }
+ function aimEnd(st, x, y){ if (st.aim && Math.hypot(x, y) < 0.3){ st.aim = false; if (st.hit && st.hit.kind === 'floor') teleport(st.hit.p); } }
  function tick(dt){
-  marker.visible = false; arc.visible = false; syncChunks();
+  marker.visible = false; arc.visible = false; syncChunks(); fc++; adapt();
   if (help.visible && (helpT -= dt) <= 0) help.visible = false;
   const list = vis();
   for (const st of ctrls){
@@ -257,6 +266,8 @@ export function initVR(c){
     else if (Math.abs(x) < 0.3) st.turnLatch = false;
    }
    st.line.visible = st.src.targetRayMode !== 'screen';
+   if (st.seen && (fc + (st.hand === 'left' ? 2 : 0)) % (st.aim ? 2 : 4)){ marker.visible = marker.visible || !!st.mv; arc.visible = arc.visible || !!st.av; if (st.av) st.line.visible = false; aimEnd(st, x, y); continue; }   // v4.21: a célzás nem minden képkockán számol
+   st.seen = true; st.mv = st.av = false;
    const rh = st.aim ? null : rayProbe(st, list);
    if (rh){ st.hit = rh; }
    else if (st.aim || st.hand !== 'left'){
@@ -265,7 +276,8 @@ export function initVR(c){
     st.line.visible = false;
     if (st.hit){ marker.position.copy(st.hit.p).y += 0.02; marker.visible = true; }
    } else st.hit = null;
-   if (st.aim && Math.hypot(x, y) < 0.3){ st.aim = false; if (st.hit && st.hit.kind === 'floor') teleport(st.hit.p); }
+   if (st.hand !== 'left' || st.aim){ st.mv = marker.visible; st.av = arc.visible; }
+   aimEnd(st, x, y);
   }
  }
 
@@ -311,14 +323,18 @@ export function initVR(c){
    m.userData.vrIx = m.geometry.index; const cells = cellsOf(m);
    for (const [cm, s] of chunks) if (s === m) cm.geometry.setIndex(new THREE.BufferAttribute(new Uint32Array(cells.get(cm.userData.key) || []), 1)); }
  }
+ // v4.21: gyors rajzolás (fastvr.js); ha nem készült el, marad a régi, cellákra bontott út
+ let fast = null, fastP = null;
+ const prepFast = () => fastP || (fastP = (c.bakeReady || Promise.resolve()).then(() => import('./fastvr.js')).then(m => m.buildFast({THREE, scene, meshes, bake: c.bake(), camera, renderer, isBaked: c.bakeOn})).then(f => { fast = f; if (live && !chunked) fast.setOn(true, on); return f; }).catch(e => { console.warn('fastvr', e); return null; }));
  function setChunks(v){
+  if (fast){ live = v; fast.setOn(v, on); return; }
   if (v && !chunked){ buildChunks(); chunked = true; } else if (v) refreshChunks();
   for (const m of meshes) if (m.userData.vrChunked){ if (v) m.boundingSphere = FAR; else delete m.boundingSphere; }
   for (const [cm, m] of chunks) cm.visible = v && m.visible;
   live = v;
  }
  let live = false;
- function syncChunks(){ if (!live) return; refreshChunks(); for (const [cm, m] of chunks) cm.visible = m.visible; }
+ function syncChunks(){ if (!live) return; if (fast && fast.live()){ fast.update(on, c.shadowPending()); return; } refreshChunks(); for (const [cm, m] of chunks) cm.visible = m.visible; }
 
  let saved = null;
  async function enter(){
@@ -326,6 +342,7 @@ export function initVR(c){
    const s = await navigator.xr.requestSession('immersive-vr', {optionalFeatures: ['local-floor', 'bounded-floor', 'hand-tracking']});
    saved = {parent: camera.parent, pos: camera.position.clone(), quat: camera.quaternion.clone(), shadow: renderer.shadowMap.autoUpdate, near: camera.near, far: camera.far};
    camera.near = 0.1; camera.far = 700; camera.updateProjectionMatrix();   // VR: szokásos mélységpuffer, szűkebb tartomány
+   await Promise.race([prepFast(), new Promise(r => setTimeout(r, 6000))]);
    try { setChunks(true); } catch (e) { console.warn('chunks', e); }
    // kezdőhely: a séta mód helyzete, ennek híján a bejárati előtér
    const p = player.placed ? player.feet.clone() : new V3(0.75, 1.1, 7.7);   // v4.9: előtér
@@ -337,6 +354,8 @@ export function initVR(c){
    renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
    await renderer.xr.setSession(s); session = s;
    try { renderer.xr.setFoveation(1); } catch (e) {}
+   try { if (s.supportedFrameRates && [...s.supportedFrameRates].includes(72)) s.updateTargetFrameRate(72).catch(() => {}); } catch (e) {}
+   vpS = 1; vpT = 0; vpA = 1 / 72; vpHold = 0;
    onEnter && onEnter();
    setTimeout(() => { const cam = camera, hp = headPos().clone(), fd = new V3(); cam.getWorldDirection(fd); fd.y = 0; fd.normalize();
     help.position.copy(hp).addScaledVector(fd, 1.2); help.position.y = hp.y - 0.25; help.lookAt(hp.x, help.position.y, hp.z); help.visible = true; helpT = 8; }, 400);
@@ -355,6 +374,6 @@ export function initVR(c){
   navigator.xr.isSessionSupported('immersive-vr').then(ok => { btn.hidden = false; btn.dataset.state = ok ? 'ok' : 'no'; if (!ok) btn.onclick = () => toast('Nem találok VR-headsetet. A Meta Quest 3 beépített böngészőjében nyisd meg ezt az oldalt, és ott nyomd meg a VR gombot.'); })
    .catch(e => { btn.hidden = false; btn.dataset.state = 'blocked'; btn.onclick = () => toast('A VR itt le van tiltva (' + (e.name || 'hiba') + '): a beágyazott nézőben a böngésző nem engedi a VR-t.'); });
  }
- tick.dbg = {setChunks, syncChunks, chunks, headPos, turn, teleport, rig};
+ tick.dbg = {prepFast, fast: () => fast, setChunks, syncChunks, chunks, headPos, turn, teleport, rig};
  return tick;
 }

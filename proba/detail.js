@@ -3,7 +3,7 @@
 // A modellnek nincs UV-ja, ezért a mintát a világkoordinátából számolja a shader (triplanáris vetítés):
 // függőleges homlokzati deszkák, teraszdeszkák illesztéssel, burkolat fugával, gyep- és kőtextúra, fa erezet.
 // Olcsó, a Quest 3-on is elfut; minden anyagon egyszer fordul le.
-const KIND = {
+export const KIND = {
  clad: [1, 0.14], cladwood: [1, 0.12],
  deck: [2, 0.145], deckz: [2, 0.145],
  tile60: [3, 0.6], tiles: [3, 0.3], oattile: [3, 0.3], microcem: [7, 1], bathstone: [3, 0.6], ledgestone: [6, 1],
@@ -12,10 +12,10 @@ const KIND = {
  stone: [6, 1], stonest: [6, 1], concrete: [6, 0.6], gravel: [8, 1], gravel2: [8, 1], plinth: [6, 0.6], slab: [6, 0.8],
  render: [7, 1], wallin: [7, 1], soil: [8, 0.7],
  // v4.8
- teak: [5, 1], sandwall: [7, 1], oat: [7, 1], fencemesh: [9, 0.05], rattan: [9, 0.011], lombmag: [12, 1], bark: [6, 1], barkw: [6, 1], barkp: [6, 1], barkt: [6, 1], barks: [6, 1], limest: [6, 1], ceram: [6, 1], jute: [10, 0.012], wicker: [10, 0.02], rug: [10, 0.008],
+ teak: [5, 1], aspen: [5, 1], textilene: [10, 0.008], papercord: [10, 0.012], denim: [11, 1], stoneheat: [6, 0.3], sandwall: [7, 1], oat: [7, 1], fencemesh: [9, 0.05], rattan: [9, 0.011], lombmag: [12, 1], bark: [6, 1], barkw: [6, 1], barkp: [6, 1], barkt: [6, 1], barks: [6, 1], limest: [6, 1], ceram: [6, 1], jute: [10, 0.012], wicker: [10, 0.02], rug: [10, 0.008],
  linen: [11, 1], linensand: [11, 1], boucle: [11, 1], wool: [11, 1], ncs_green: [11, 1], sage: [11, 1], weaver: [11, 1], paloma: [11, 1], sandcush: [11, 1], fabric2: [11, 1], greencord: [10, 0.006], bimini: [11, 1], boatdeck: [6, 0.5]
 };
-const GLSL = `
+export const GLSL = `
 varying vec3 vWP; varying vec3 vWN;
 uniform int uKind; uniform float uSz;
 uniform sampler2D uTex; uniform float uTexS, uTexK, uTexR; uniform vec3 uTexMean;
@@ -89,10 +89,10 @@ const GLOSS = {
  rim: [0.25, 0.9, 2], carwhite: [0.18, 0.35, 2.2], cargrey: [0.2, 0.1, 2.2], carglass: [0.04, 0, 2.5], headl: [0.06, 0.3, 2.5], wheelg: [0.32, 0.7, 1.8], galv: [0.42, 0.85, 1.6], spashell: [0.14, 0, 1.8], antr: [0.55, 0.1, 1.1], white_hull: [0.2, 0, 2], poolwater: [0.05, 0, 2], spawater: [0.08, 0, 2], darkm: [0.5, 0.3, 1.2]
 };
 // fotótextúrák (CC0) a tex/ mappában: [fájl, minta mérete m-ben, erősség 0–1]
-const TEX = {
+export const TEX = {
  // belső – DESIGNER 3d-texturak-v1.md (2026-12-20)
  oak: ['wood_floor.jpg', 1.6, 0.45], oakfurn: ['wood_fine.jpg', 1.2, 0.35], hpl_oak: ['wood_fine.jpg', 1.2, 0.25], birch: ['plywood.jpg', 1.25, 0.35],
- door: ['wood_fine.jpg', 1.4, 0.3], teak: ['wood_fine.jpg', 0.9, 0.45],
+ door: ['wood_fine.jpg', 1.4, 0.3], teak: ['wood_fine.jpg', 0.9, 0.45], aspen: ['wood_fine.jpg', 1.1, 0.35],
  tile60: ['limestone.jpg', 1.5, 0.25], tiles: ['limestone.jpg', 1.2, 0.25], microcem: ['limestone.jpg', 2.0, 0.4],
  wallin: ['roller.jpg', 0.5, 0.55], sandwall: ['roller.jpg', 0.5, 0.55],
  stone: ['soapstone.jpg', 0.6, 0.4], bathstone: ['limestone.jpg', 1.5, 0.25], ledgestone: ['ledgestone.jpg', 0.9, 0.45], linen: ['linen.jpg', 0.15, 0.3], linensand: ['linen.jpg', 0.15, 0.3],
@@ -103,7 +103,7 @@ const TEX = {
  stonest: ['stone_rough.jpg', 1.0, 0.55], boatdeck: ['concrete.jpg', 2.0, 0.4],
  gravel: ['gravel.jpg', 0.8, 0.7], gravel2: ['gravel.jpg', 0.8, 0.7], soil: ['mulch.jpg', 1.5, 0.5], grass: ['grass.jpg', 2.5, 0.35], field: ['grass.jpg', 4.0, 0.35]
 };
-const NOISE_KINDS = new Set([4, 5, 6, 7, 8]);   // ezeknél fotótextúra esetén a számolt zaj kimarad
+export const NOISE_KINDS = new Set([4, 5, 6, 7, 8]);   // ezeknél fotótextúra esetén a számolt zaj kimarad
 export async function applyDetail(THREE, meshes, opt = {}){
  const done = new WeakSet();
  const white = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); white.needsUpdate = true;

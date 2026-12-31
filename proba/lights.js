@@ -66,6 +66,7 @@ export async function initLights({THREE, scene, camera, meshes, frameHooks, rend
   camera.getWorldPosition(tmp);
   const on = all.filter(l => l.level > 0.01 && l.k !== 'pool');
   on.sort((a, b) => a.pos.distanceToSquared(tmp) / (a.i * a.level) - b.pos.distanceToSquared(tmp) / (b.i * b.level));
+  if (poolSize < 8) for (const p of pool) p.visible = on.length > 0;   // v4.21: szemüvegen nappal egyáltalán nincs pontfény a shaderben
   for (let i = 0; i < pool.length; i++){
    const p = pool[i], l = on[i];
    if (!l){ p.intensity = 0; continue; }

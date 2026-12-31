@@ -17,15 +17,15 @@ export async function loadPlants(THREE, liveT, reduce){
  const out = [];
  j.tags.forEach((tags, ti) => {
   let nv = 0, nt = 0; for (let i = 0; i < n; i++) if (S[2 * i] === ti){ const s = S[2 * i + 1]; nv += 2 * (s + 1); nt += 2 * s; } if (!nv) return;
-  const P = new Float32Array(nv * 3), Nn = new Int8Array(nv * 3), U = new Float32Array(nv * 2), K = new Uint8Array(nv * 3), Wd = new Uint8Array(nv), Ob = new Float32Array(nv), I = new Uint32Array(nt * 3); let v = 0, t = 0;
-  for (let i = 0; i < n; i++){ if (S[2 * i] !== ti) continue; const s = S[2 * i + 1], g = []; for (let k = 0; k < 7; k++) g.push(hf(G[7 * i + k])); let c = W[2 * i], x0, y0, sz = 0.25;
+  const P = new Float32Array(nv * 3), Nn = new Int8Array(nv * 3), U = new Float32Array(nv * 2), K = new Uint8Array(nv * 3), Wd = new Uint8Array(nv), Ob = new Float32Array(nv), I = new Uint32Array(nt * 3), cards = []; let v = 0, t = 0;
+  for (let i = 0; i < n; i++){ if (S[2 * i] !== ti) continue; cards.push(v); const s = S[2 * i + 1], g = []; for (let k = 0; k < 7; k++) g.push(hf(G[7 * i + k])); let c = W[2 * i], x0, y0, sz = 0.25;
    if (c >= 16){ c -= 16; sz = 0.125; x0 = 0.75 + 0.125 * (c % 2); y0 = 0.75 + 0.125 * (c >> 1); } else { x0 = 0.25 * (c % 4); y0 = 0.25 * (c >> 2); } const e = 0.0012;
    for (let r = 0; r <= s; r++) for (let q = 0; q < 2; q++){ const f = r / s, z = q ? 1 : -1;
     P[3 * v] = B[3 * i] + z * g[0] + f * g[3]; P[3 * v + 1] = B[3 * i + 1] + z * g[1] + f * g[4] - f * f * g[6]; P[3 * v + 2] = B[3 * i + 2] + z * g[2] + f * g[5];
     U[2 * v] = x0 + (q ? sz - e : e); U[2 * v + 1] = y0 + e + f * (sz - 2 * e); for (let k = 0; k < 3; k++){ Nn[3 * v + k] = N[3 * i + k]; K[3 * v + k] = C[3 * i + k]; } Wd[v] = f * f * W[2 * i + 1]; Ob[v] = O[i];
     if (r < s && !q){ I[t++] = v; I[t++] = v + 1; I[t++] = v + 3; I[t++] = v; I[t++] = v + 3; I[t++] = v + 2; } v++; } }
   const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.BufferAttribute(P, 3)); ge.setAttribute('normal', new THREE.BufferAttribute(Nn, 3, true)); ge.setAttribute('uv', new THREE.BufferAttribute(U, 2)); ge.setAttribute('color', new THREE.BufferAttribute(K, 3, true)); ge.setAttribute('wnd', new THREE.BufferAttribute(Wd, 1, true)); ge.setAttribute('_obj', new THREE.BufferAttribute(Ob, 1)); ge.setIndex(new THREE.BufferAttribute(I, 1));
-  const m = new THREE.Mesh(ge, mt); m.name = 'L_' + tags + '__leafcard'; m.userData = {tags: tags.split('+'), mat: 'leafcard'}; m.castShadow = m.receiveShadow = true; m.renderOrder = 1; out.push(m); });
+  const m = new THREE.Mesh(ge, mt); m.name = 'L_' + tags + '__leafcard'; m.userData = {tags: tags.split('+'), mat: 'leafcard', cards}; m.castShadow = m.receiveShadow = true; m.renderOrder = 1; out.push(m); });
  mt.color.setScalar(1.99);   // a színszorzó 128 = 1,0
  return out;
 }

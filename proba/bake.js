@@ -3,7 +3,7 @@
 // bake/lm0.jpg, lm1.jpg : fénytérkép-lapok (Cycles, július 15. 15:00, direkt + szórt fény, 1/2.2 gammával, LM.max szorzóval)
 // bake/sky.jpg, env.png : fotózott ég (Poly Haven kloofendal_48d_partly_cloudy_puresky, CC0), a napot a valódi irányba forgatva
 // Kikapcsolva (uBake = 0) minden anyag pontosan a v4.17-es, valós idejű megvilágítást adja.
-const NOR = { // domborzat: [fájl, minta mérete m-ben, erősség]
+export const NOR = { // domborzat: [fájl, minta mérete m-ben, erősség]
  oak: ['n_wood_floor.jpg', 1.6, 0.7], oakfurn: ['n_oak.jpg', 1.2, 0.6], hpl_oak: ['n_oak.jpg', 1.2, 0.4], birch: ['n_plywood.jpg', 1.25, 0.4], teak: ['n_oak.jpg', 0.9, 0.7], door: ['n_oak.jpg', 1.4, 0.4],
  tile60: ['n_plaster.jpg', 1.5, 0.35], bathstone: ['n_plaster.jpg', 1.5, 0.3], microcem: ['n_plaster.jpg', 2.0, 0.5], wallin: ['n_roller.jpg', 0.5, 0.16], white: ['n_roller.jpg', 0.5, 0.05], sandwall: ['n_roller.jpg', 0.5, 0.16], render: ['n_plaster.jpg', 1.6, 0.8],
  bark: ['n_bark_b.jpg', 1.5, 1.3], barkw: ['n_bark_b.jpg', 1.7, 1.5], barkp: ['n_bark_p.jpg', 0.8, 1.2], barkt: ['n_bark_t.jpg', 0.7, 1.0], barks: ['n_bark_s.jpg', 1.2, 0.35],
@@ -11,7 +11,7 @@ const NOR = { // domborzat: [fájl, minta mérete m-ben, erősség]
  linen: ['n_linen.jpg', 0.18, 0.8], linensand: ['n_linen.jpg', 0.18, 0.7], fabric2: ['n_linen.jpg', 0.18, 0.8], sandcush: ['n_linen.jpg', 0.2, 0.8],
  ncs_green: ['n_cord.jpg', 0.32, 1.7], sage: ['n_cord.jpg', 0.20, 1.5], weaver: ['n_fleece.jpg', 0.25, 1.0], paloma: ['n_carpet.jpg', 0.5, 0.8], boucle: ['n_boucle.jpg', 0.3, 1.2], wool: ['n_fleece.jpg', 0.25, 1.0], rug: ['n_carpet.jpg', 0.6, 1.0], cognac: ['n_leather.jpg', 0.35, 0.7], papercord: ['n_cord.jpg', 0.2, 1.3], fabric: ['n_linen.jpg', 0.18, 0.8], sandvase: ['n_plaster.jpg', 0.5, 0.35], granite: ['n_plaster.jpg', 0.25, 0.4]
 };
-const DIF = {sage: ['d_cord.jpg', 0.20, 0.45], ncs_green: ['d_cord.jpg', 0.32, 0.55], boucle: ['d_boucle.jpg', 0.3, 0.5]};
+export const DIF = {sage: ['d_cord.jpg', 0.20, 0.45], ncs_green: ['d_cord.jpg', 0.32, 0.55], boucle: ['d_boucle.jpg', 0.3, 0.5]};
 const BOX = {a: [-0.05, 0.6, 1.5], b: [7.05, 7.0, 12.2]};                          // a sütött zóna (a loggia és a tetőterasz kimarad)
 const PMAX = 8;                                                                      // a tükröződésképek legnagyobb fényessége
 // helyiségek: [név, doboz a, doboz b, felvétel helye, fő fényirány] – dobozvetített tükröződés, a kamera helye választ

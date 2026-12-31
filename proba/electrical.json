@@ -93,7 +93,7 @@
 {
 "id": "L07",
 "room": "0.01",
-"name": "Állólámpa (kapcsolt padlóaljzatról)",
+"name": "Állólámpa (kapcsolt fali aljzatról, A10)",
 "x": 4.66,
 "z": 2.385,
 "h": 1.15,
@@ -1741,62 +1741,21 @@
 "z": 2.52,
 "h": 0.3,
 "d": "W",
-"n": 2,
+"n": 3,
 "kinds": [
+"230",
 "230",
 "230"
 ],
 "circ": "A1",
-"note": "Üvegfal mellett, a növény mögött",
+"note": "Üvegfal mellett, a növény mögött; az egyik hely kapcsolt (K04), az állólámpához, a kábel a szőnyeg alatt",
 "vert": false,
 "ip": "",
 "hidden": false,
 "f": 0.7,
 "y": 1.0,
-"cols": 2,
+"cols": 3,
 "rows": 1
-},
-{
-"id": "A11",
-"room": "0.01",
-"name": "Aljzat",
-"x": 4.16,
-"z": 2.33,
-"h": 0.0,
-"d": "U",
-"n": 2,
-"kinds": [
-"230",
-"USB"
-],
-"circ": "A1",
-"note": "Padlódoboz a kanapé É-i végétől 20 cm-re, a szőnyeg mellett; a 230 V-os hely kapcsolt (K04), az állólámpához. A padlófűtés csövei elkerülik",
-"vert": false,
-"ip": "",
-"hidden": false,
-"f": 0.7,
-"y": 0.704
-},
-{
-"id": "A12",
-"room": "0.01",
-"name": "Aljzat",
-"x": 3.75,
-"z": 4.6,
-"h": 0.0,
-"d": "U",
-"n": 2,
-"kinds": [
-"230",
-"USB"
-],
-"circ": "A1",
-"note": "Padlódoboz a kanapé háta mögött, a D-i végén, a padlóval egy síkban. A padlófűtés csövei elkerülik",
-"vert": false,
-"ip": "",
-"hidden": false,
-"f": 0.7,
-"y": 0.704
 },
 {
 "id": "A13",
