@@ -4,7 +4,7 @@
 // függőleges homlokzati deszkák, teraszdeszkák illesztéssel, burkolat fugával, gyep- és kőtextúra, fa erezet.
 // Olcsó, a Quest 3-on is elfut; minden anyagon egyszer fordul le.
 export const KIND = {
- clad: [1, 0.14], cladwood: [1, 0.12],
+ clad: [1, 0.14], cladwood: [1, 0.12], facade: [5, 1], facadeb: [5, 1],
  deck: [2, 0.145], deckz: [2, 0.145], deckj: [2, 0.145], decks: [2, 0.145], deckp: [14, 0.11], cedar: [5, 1], cedarb: [5, 1], cedarc: [5, 1],
  tile60: [3, 0.6], tiles: [3, 0.3], oattile: [3, 0.3], microcem: [7, 1], bathstone: [3, 0.6], ledgestone: [6, 1],
  grass: [4, 1], field: [4, 1],
@@ -12,7 +12,7 @@ export const KIND = {
  stone: [6, 1], stonest: [6, 1], concrete: [6, 0.6], gravel: [8, 1], gravel2: [8, 1], plinth: [6, 0.6], slab: [6, 0.8],
  render: [7, 1], wallin: [7, 1], soil: [8, 0.7],
  // v4.8
- teak: [5, 1], aspen: [5, 1], textilene: [10, 0.008], papercord: [10, 0.012], denim: [11, 1], stoneheat: [6, 0.3], sandwall: [7, 1], oat: [7, 1], fencemesh: [9, 0.05], rattan: [9, 0.011], lombmag: [12, 1], bark: [6, 1], barkw: [6, 1], barkp: [6, 1], barkt: [6, 1], barks: [6, 1], limest: [6, 1], ceram: [6, 1], jute: [10, 0.012], wicker: [10, 0.02], rug: [10, 0.008],
+ teak: [5, 1], aspen: [5, 1], textilene: [10, 0.008], papercord: [10, 0.012], denim: [11, 1], stoneheat: [6, 0.3], sandwall: [7, 1], oat: [7, 1], fencemesh: [9, 0.05], rattan: [9, 0.011], lombmag: [12, 1], bark: [6, 1], barkw: [6, 1], barkp: [6, 1], barkt: [6, 1], barks: [6, 1], limest: [6, 1], stumptop: [6, 1], stumpring: [6, 1], herbsoil: [8, 0.7], ceram: [6, 1], jute: [10, 0.012], wicker: [10, 0.02], rug: [10, 0.008],
  linen: [11, 1], linensand: [11, 1], boucle: [11, 1], wool: [11, 1], ncs_green: [11, 1], sage: [11, 1], weaver: [11, 1], paloma: [11, 1], sandcush: [11, 1], fabric2: [11, 1], greencord: [10, 0.006], bimini: [11, 1], boatdeck: [6, 0.5]
 };
 // v4.23: a teraszdeszkák iránya felületenként (radián; 99 = a tűzrakó padok körül sugárirányú lécek); DECKS: az erezet a deszka hosszában fut
@@ -91,7 +91,7 @@ const GLOSS = {
  blackglass: [0.07, 0, 2.5], sanitary: [0.15, 0, 2.0], ceramic: [0.28, 0, 1.8], mug: [0.3, 0, 1.6], mirror: [0.02, 1, 3],
  chrome: [0.07, 1, 3.0], steel: [0.32, 1, 2.0], brass: [0.28, 1, 2.0], alu: [0.42, 0.8, 1.5], blacksteel: [0.55, 0.6, 1.2],
  cognac: [0.45, 0, 1.3], stone: [0.5, 0, 1.3], stonest: [0.75, 0, 1], concrete: [0.88, 0, 1], slab: [0.82, 0, 1],
- deck: [0.78, 0, 1], deckz: [0.78, 0, 1], deckj: [0.78, 0, 1], decks: [0.78, 0, 1], deckp: [0.78, 0, 1], cedar: [0.6, 0, 1], cedarb: [0.6, 0, 1], cedarc: [0.6, 0, 1], greydoor: [0.5, 0, 1], clad: [0.8, 0, 1], cladwood: [0.8, 0, 1], plinth: [0.75, 0, 1], render: [0.92, 0, 1],
+ deck: [0.78, 0, 1], deckz: [0.78, 0, 1], deckj: [0.78, 0, 1], decks: [0.78, 0, 1], deckp: [0.78, 0, 1], cedar: [0.6, 0, 1], cedarb: [0.6, 0, 1], cedarc: [0.6, 0, 1], greydoor: [0.5, 0, 1], clad: [0.8, 0, 1], cladwood: [0.8, 0, 1], facade: [0.8, 0, 1], facadeb: [0.8, 0, 1], plinth: [0.75, 0, 1], render: [0.92, 0, 1],
  wallin: [0.9, 0, 1], sandwall: [0.9, 0, 1], paintA: [0.9, 0, 1], paintB: [0.9, 0, 1], paintC: [0.9, 0, 1],
  tv: [0.12, 0, 2.0], pv: [0.12, 0.2, 2.0], tesla_w: [0.15, 0.3, 2.5], ranger_g: [0.22, 0.5, 2.2], tint: [0.05, 0.3, 2.5],
  rim: [0.25, 0.9, 2], carwhite: [0.18, 0.35, 2.2], cargrey: [0.2, 0.1, 2.2], carglass: [0.04, 0, 2.5], headl: [0.06, 0.3, 2.5], wheelg: [0.32, 0.7, 1.8], galv: [0.42, 0.85, 1.6], spashell: [0.14, 0, 1.8], antr: [0.55, 0.1, 1.1], white_hull: [0.2, 0, 2], poolwater: [0.05, 0, 2], spawater: [0.08, 0, 2], darkm: [0.5, 0.3, 1.2]
@@ -106,10 +106,11 @@ export const TEX = {
  stone: ['soapstone.jpg', 0.6, 0.4], bathstone: ['limestone.jpg', 1.5, 0.25], ledgestone: ['ledgestone.jpg', 0.9, 0.45], linen: ['linen.jpg', 0.15, 0.3], linensand: ['linen.jpg', 0.15, 0.3],
  // kert – GARDENER 3d-texturak-kert-v1.md (2026-12-20)
  deck: ['wood_deck.jpg', 1.2, 0.45], deckz: ['wood_deck.jpg', 1.2, 0.45], deckj: ['wood_deck.jpg', 1.2, 0.45], decks: ['wood_deck.jpg', 1.2, 0.45], deckp: ['wood_deck.jpg', 1.2, 0.45],
- cedar: ['wood_fine.jpg', 0.9, 0.7], cedarb: ['wood_fine.jpg', 1.0, 0.7], cedarc: ['wood_fine.jpg', 1.1, 0.7], clad: ['wood_clad.jpg', 1.0, 0.5], cladwood: ['wood_clad.jpg', 1.0, 0.5],
+ cedar: ['wood_fine.jpg', 0.9, 0.7], cedarb: ['wood_fine.jpg', 1.0, 0.7], cedarc: ['wood_fine.jpg', 1.1, 0.7], clad: ['wood_clad.jpg', 1.0, 0.5], cladwood: ['wood_clad.jpg', 1.0, 0.5], facade: ['wood_clad.jpg', 1.1, 0.6], facadeb: ['wood_clad.jpg', 1.0, 0.6],
  bark: ['bark_b.jpg', 1.5, 0.95], barkw: ['bark_b.jpg', 1.7, 0.95], barkp: ['bark_p.jpg', 0.8, 0.9], barkt: ['bark_t.jpg', 0.7, 0.85], barks: ['bark_s.jpg', 1.2, 0.4], limest: ['limestone.jpg', 0.9, 0.8], ceram: ['concrete_fine.jpg', 0.8, 0.35],
  concrete: ['concrete.jpg', 1.5, 0.35], plinth: ['concrete.jpg', 1.5, 0.3], slab: ['concrete_fine.jpg', 1.0, 0.4], render: ['plaster.jpg', 2.0, 0.5],
  stonest: ['stone_rough.jpg', 1.0, 0.55], boatdeck: ['concrete.jpg', 2.0, 0.4],
+ herbsoil: ['soil.jpg', 1.0, 0.9], stumptop: ['wood_fine.jpg', 0.5, 0.3], stumpring: ['wood_fine.jpg', 0.5, 0.3],
  gravel: ['gravel.jpg', 0.8, 0.7], gravel2: ['gravel.jpg', 0.8, 0.7], soil: ['mulch.jpg', 1.5, 0.5], grass: ['grass.jpg', 2.5, 0.35], field: ['grass.jpg', 4.0, 0.35]
 };
 export const NOISE_KINDS = new Set([4, 5, 6, 7, 8]);   // ezeknél fotótextúra esetén a számolt zaj kimarad

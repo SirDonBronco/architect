@@ -6,7 +6,7 @@
 import {KIND, TEX, NOISE_KINDS, GLSL, ROT, DECKS} from './detail.js';
 import {NOR, DIF} from './bake.js';
 // ezek saját anyaggal maradnak (áttetsző, mozgó, vagy a lámpák vezérlik)
-const OWN = new Set(['glass', 'frosted', 'smoke', 'water', 'poolwater', 'spawater', 'langlap', 'fencemesh', 'art', 'leafcard', 'lampw', 'ricepaper', 'shade', 'ledw', 'lampo', 'fire', 'redled', 'redline']);
+const OWN = new Set(['glass', 'frosted', 'smoke', 'water', 'poolwater', 'spawater', 'langlap', 'fencemesh', 'art', 'leafcard', 'lampw', 'ricepaper', 'shade', 'ledw', 'lampo', 'ledstrip', 'fire', 'redled', 'redline']);
 export function roomOf(x, y, z){
  if (y < 3.42) return z < 7.22 ? 'nk' : z < 8.27 ? (x < 3.37 ? 'hall' : 'nk') : z < 9.3 && x < 3.65 ? 'hall' : x >= 3.65 ? 'guest' : x < 2.3 ? 'bath0' : 'mech';
  return z < 5.05 ? 'halo' : x < 2.45 && z < 8.2 ? 'hall1' : z < 7.17 ? (x < 4.5 ? 'bath1' : 'robe') : z < 8.22 ? 'hall1' : 'room5';

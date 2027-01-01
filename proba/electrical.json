@@ -5,7 +5,7 @@
 "room": "0.01",
 "name": "Étkező függeszték",
 "x": 2.35,
-"z": 2.6,
+"z": 2.7,
 "h": 1.7,
 "form": "none",
 "circ": "V1",
@@ -20,7 +20,7 @@
 "room": "0.01",
 "name": "Sziget függeszték É",
 "x": 2.43,
-"z": 4.68,
+"z": 4.63,
 "h": 1.65,
 "form": "none",
 "circ": "V1",
@@ -35,7 +35,7 @@
 "room": "0.01",
 "name": "Sziget függeszték D",
 "x": 2.43,
-"z": 5.62,
+"z": 5.57,
 "h": 1.65,
 "form": "none",
 "circ": "V1",
@@ -94,8 +94,8 @@
 "id": "L07",
 "room": "0.01",
 "name": "Állólámpa (kapcsolt fali aljzatról, A10)",
-"x": 4.66,
-"z": 2.385,
+"x": 5.84,
+"z": 2.37,
 "h": 1.15,
 "form": "none",
 "circ": "A1",
@@ -125,7 +125,7 @@
 "room": "0.01",
 "name": "TV mögötti LED",
 "x": 6.64,
-"z": 3.5,
+"z": 3.7,
 "h": 1.0,
 "form": "none",
 "circ": "V1",
@@ -246,7 +246,7 @@
 "id": "L36a",
 "room": "lépcső",
 "name": "Lépcsőfény",
-"x": 6.648,
+"x": 6.65,
 "z": 7.55,
 "h": 0.5,
 "form": "step",
@@ -263,7 +263,7 @@
 "id": "L36b",
 "room": "lépcső",
 "name": "Lépcsőfény",
-"x": 5.75,
+"x": 5.585,
 "z": 8.17,
 "h": 0.89,
 "form": "step",
@@ -280,7 +280,7 @@
 "id": "L36c",
 "room": "lépcső",
 "name": "Lépcsőfény",
-"x": 5.27,
+"x": 5.28,
 "z": 8.17,
 "h": 1.09,
 "form": "step",
@@ -297,7 +297,7 @@
 "id": "L36d",
 "room": "lépcső",
 "name": "Lépcsőfény",
-"x": 4.76,
+"x": 4.75,
 "z": 8.17,
 "h": 1.48,
 "form": "step",
@@ -314,7 +314,7 @@
 "id": "L36e",
 "room": "lépcső",
 "name": "Lépcsőfény",
-"x": 4.25,
+"x": 4.22,
 "z": 8.17,
 "h": 1.87,
 "form": "step",
@@ -331,7 +331,7 @@
 "id": "L36f",
 "room": "lépcső",
 "name": "Lépcsőfény",
-"x": 3.74,
+"x": 3.69,
 "z": 8.17,
 "h": 2.26,
 "form": "step",
@@ -348,7 +348,7 @@
 "id": "L36g",
 "room": "lépcső",
 "name": "Lépcsőfény",
-"x": 3.23,
+"x": 3.16,
 "z": 8.17,
 "h": 2.66,
 "form": "step",
@@ -489,14 +489,14 @@
 "name": "Ülőke-olvasólámpa",
 "x": 0.8,
 "z": 5.3,
-"h": 1.4,
+"h": 1.5,
 "form": "none",
 "circ": "V2",
 "status": "modellben",
 "d": "S",
 "note": "",
 "f": 3.45,
-"y": 4.85
+"y": 4.95
 },
 {
 "id": "L71",
@@ -504,7 +504,7 @@
 "name": "Rejtett LED a párkány alatt",
 "x": 0.36,
 "z": 6.66,
-"h": 0.77,
+"h": 0.86,
 "form": "strip",
 "circ": "V2",
 "status": "új",
@@ -513,7 +513,7 @@
 "len": 2.6,
 "ax": "z",
 "f": 3.45,
-"y": 4.22
+"y": 4.31
 },
 {
 "id": "L72",
@@ -794,79 +794,55 @@
 "y": 4.2
 },
 {
-"id": "L14a",
+"id": "L14",
 "room": "0.06",
-"name": "Tornác mennyezeti lámpa",
-"x": 1.25,
+"name": "Tornác LED-csík (a loggia alján)",
+"x": 3.5,
 "z": 0.75,
-"h": 2.5,
-"form": "none",
+"h": 2.467,
+"form": "line",
 "circ": "V4",
-"status": "modellben",
+"status": "új",
 "d": "D",
-"note": "",
+"note": "1 cm széles, teljes szélességben, két falemez között; 2700 K",
+"segs": [
+[
+[
+0.01,
+3.167,
+0.75
+],
+[
+6.99,
+3.167,
+0.75
+]
+]
+],
+"gt": [
+3.5,
+1,
+0.75
+],
 "f": 0.7,
-"y": 3.2
-},
-{
-"id": "L14b",
-"room": "0.06",
-"name": "Tornác mennyezeti lámpa",
-"x": 2.75,
-"z": 0.75,
-"h": 2.5,
-"form": "none",
-"circ": "V4",
-"status": "modellben",
-"d": "D",
-"note": "",
-"f": 0.7,
-"y": 3.2
-},
-{
-"id": "L14c",
-"room": "0.06",
-"name": "Tornác mennyezeti lámpa",
-"x": 4.25,
-"z": 0.75,
-"h": 2.5,
-"form": "none",
-"circ": "V4",
-"status": "modellben",
-"d": "D",
-"note": "",
-"f": 0.7,
-"y": 3.2
-},
-{
-"id": "L14d",
-"room": "0.06",
-"name": "Tornác mennyezeti lámpa",
-"x": 5.75,
-"z": 0.75,
-"h": 2.5,
-"form": "none",
-"circ": "V4",
-"status": "modellben",
-"d": "D",
-"note": "",
-"f": 0.7,
-"y": 3.2
+"y": 3.167
 },
 {
 "id": "L37",
 "room": "kültér",
 "name": "Bejárati fali lámpa",
-"x": -0.05,
-"z": 8.4,
+"x": -0.02,
+"z": 8.399,
 "h": 1.95,
-"form": "none",
+"form": "updown",
 "circ": "V4",
-"status": "modellben",
+"status": "új",
 "d": "W",
 "note": "",
 "f": 0.7,
-"y": 2.65
+"y": 2.65,
+"cols": 1,
+"rows": 1
 },
 {
 "id": "P01",
@@ -887,95 +863,400 @@
 "id": "L38a",
 "room": "kültér",
 "name": "Déli homlokzati lámpa Ny",
-"x": 1.5,
-"z": 12.35,
-"h": 2.05,
-"form": "none",
+"x": 0.388,
+"z": 12.321,
+"h": 1.55,
+"form": "updown",
 "circ": "V4",
-"status": "modellben",
+"status": "új",
 "d": "S",
-"note": "",
+"note": "A lámpa széle az ablaktól kb. 27 cm-re",
 "f": 0.7,
-"y": 2.75
+"y": 2.25,
+"cols": 1,
+"rows": 1
 },
 {
 "id": "L38b",
 "room": "kültér",
 "name": "Déli homlokzati lámpa K",
-"x": 5.5,
-"z": 12.35,
-"h": 2.05,
-"form": "none",
+"x": 6.588,
+"z": 12.321,
+"h": 1.55,
+"form": "updown",
 "circ": "V4",
-"status": "modellben",
+"status": "új",
 "d": "S",
+"note": "Az ablaktól 1 m-nél távolabb",
+"f": 0.7,
+"y": 2.25,
+"cols": 1,
+"rows": 1
+},
+{
+"id": "L39a",
+"room": "kültér",
+"name": "Nyugati homlokzati lámpa É",
+"x": -0.02,
+"z": 3.284,
+"h": 1.95,
+"form": "updown",
+"circ": "V4",
+"status": "új",
+"d": "W",
+"note": "A kertkapcsolati ajtó és a konyhaablak között középen",
+"f": 0.7,
+"y": 2.65,
+"cols": 1,
+"rows": 1
+},
+{
+"id": "L39b",
+"room": "kültér",
+"name": "Nyugati homlokzati lámpa D",
+"x": -0.02,
+"z": 10.415,
+"h": 1.95,
+"form": "updown",
+"circ": "V4",
+"status": "új",
+"d": "W",
 "note": "",
 "f": 0.7,
-"y": 2.75
-},
-{
-"id": "L73a",
-"room": "1.06",
-"name": "Loggia mennyezeti spot Ny",
-"x": 1.8,
-"z": 0.75,
-"h": 2.216,
-"form": "spot",
-"circ": "V4",
-"status": "új",
-"d": "D",
-"note": "",
-"f": 3.45,
-"y": 5.666
-},
-{
-"id": "L73b",
-"room": "1.06",
-"name": "Loggia mennyezeti spot K",
-"x": 5.1,
-"z": 0.75,
-"h": 2.286,
-"form": "spot",
-"circ": "V4",
-"status": "új",
-"d": "D",
-"note": "",
-"f": 3.45,
-"y": 5.736
-},
-{
-"id": "L74a",
-"room": "1.07",
-"name": "Tetőterasz fali lámpa Ny",
-"x": 1.55,
-"z": 10.83,
-"h": 1.9,
-"form": "wall",
-"circ": "V4",
-"status": "új",
-"d": "S",
-"note": "",
-"f": 3.45,
-"y": 5.35,
+"y": 2.65,
 "cols": 1,
 "rows": 1
 },
 {
-"id": "L74b",
-"room": "1.07",
-"name": "Tetőterasz fali lámpa K",
-"x": 4.35,
-"z": 10.83,
-"h": 1.9,
+"id": "L39c",
+"room": "kültér",
+"name": "Keleti szervizlámpa (mozgásérzékelős)",
+"x": 7.02,
+"z": 9.175,
+"h": 1.95,
 "form": "wall",
 "circ": "V4",
 "status": "új",
-"d": "S",
-"note": "",
-"f": 3.45,
-"y": 5.35,
+"d": "E",
+"note": "Csak lefelé világít, a hőszivattyúnál",
+"f": 0.7,
+"y": 2.65,
 "cols": 1,
 "rows": 1
+},
+{
+"id": "L73",
+"room": "1.06",
+"name": "Északi loggia LED-csík",
+"x": 3.5,
+"z": 0.6,
+"h": 3.385,
+"form": "line",
+"circ": "V4",
+"status": "új",
+"d": "D",
+"note": "1 cm széles, körbefut az oldalfalon és a mennyezeten; 2700 K, fényerő-szabályzós",
+"segs": [
+[
+[
+0.362,
+3.47,
+0.605
+],
+[
+0.362,
+4.6721,
+0.605
+],
+[
+3.5,
+6.8697,
+0.605
+],
+[
+6.638,
+4.6721,
+0.605
+],
+[
+6.638,
+3.47,
+0.605
+]
+]
+],
+"gt": [
+3.5,
+4.5,
+0.6
+],
+"f": 3.45,
+"y": 6.835
+},
+{
+"id": "L74",
+"room": "1.07",
+"name": "Déli terasz LED-csík",
+"x": 3.5,
+"z": 11.7,
+"h": 3.385,
+"form": "line",
+"circ": "V4",
+"status": "új",
+"d": "D",
+"note": "1 cm széles, körbefut az oldalfalon és a mennyezeten; 2700 K, fényerő-szabályzós",
+"segs": [
+[
+[
+0.362,
+3.47,
+11.675
+],
+[
+0.362,
+4.6721,
+11.675
+],
+[
+3.5,
+6.8697,
+11.675
+],
+[
+6.638,
+4.6721,
+11.675
+],
+[
+6.638,
+3.47,
+11.675
+]
+]
+],
+"gt": [
+3.5,
+4.5,
+11.7
+],
+"f": 3.45,
+"y": 6.835
+},
+{
+"id": "L90a",
+"room": "kert",
+"name": "Északi kerti oszloplámpa",
+"x": -2.55,
+"z": -3.85,
+"h": 0.55,
+"form": "none",
+"circ": "V5",
+"status": "modellben",
+"d": "D",
+"note": "",
+"fl": -0.08,
+"f": -0.08,
+"y": 0.47
+},
+{
+"id": "L90b",
+"room": "kert",
+"name": "Északi kerti oszloplámpa",
+"x": -2.9,
+"z": -8.55,
+"h": 0.55,
+"form": "none",
+"circ": "V5",
+"status": "modellben",
+"d": "D",
+"note": "",
+"fl": -0.6,
+"f": -0.6,
+"y": -0.05
+},
+{
+"id": "L90c",
+"room": "kert",
+"name": "Északi kerti oszloplámpa",
+"x": 3.75,
+"z": -9.45,
+"h": 0.55,
+"form": "none",
+"circ": "V5",
+"status": "modellben",
+"d": "D",
+"note": "",
+"fl": -0.26,
+"f": -0.26,
+"y": 0.29
+},
+{
+"id": "L90d",
+"room": "kert",
+"name": "Északi kerti oszloplámpa",
+"x": 3.95,
+"z": -12.7,
+"h": 0.55,
+"form": "none",
+"circ": "V5",
+"status": "modellben",
+"d": "D",
+"note": "",
+"fl": -0.5,
+"f": -0.5,
+"y": 0.05
+},
+{
+"id": "L90e",
+"room": "kert",
+"name": "Északi kerti oszloplámpa",
+"x": 8.25,
+"z": -9.7,
+"h": 0.55,
+"form": "none",
+"circ": "V5",
+"status": "modellben",
+"d": "D",
+"note": "",
+"fl": -0.25,
+"f": -0.25,
+"y": 0.3
+},
+{
+"id": "L91",
+"room": "kert",
+"name": "Északi lépcső LED, 9 fokél",
+"x": 2.49,
+"z": -4.13,
+"h": 0.3,
+"form": "line",
+"circ": "V5",
+"status": "új",
+"d": "D",
+"note": "Fokél alatti árnyékhorony, 2700 K; 23:30 után 10%-on",
+"segs": [
+[
+[
+1.52,
+0.6699999999999999,
+-3.3409999999999997
+],
+[
+3.46,
+0.6699999999999999,
+-3.3409999999999997
+]
+],
+[
+[
+1.52,
+0.5,
+-3.7209999999999996
+],
+[
+3.46,
+0.5,
+-3.7209999999999996
+]
+],
+[
+[
+1.52,
+0.32999999999999996,
+-4.131
+],
+[
+3.46,
+0.32999999999999996,
+-4.131
+]
+],
+[
+[
+1.52,
+0.16,
+-4.546
+],
+[
+3.46,
+0.16,
+-4.546
+]
+],
+[
+[
+1.52,
+-0.009999999999999998,
+-4.9510000000000005
+],
+[
+3.46,
+-0.009999999999999998,
+-4.9510000000000005
+]
+],
+[
+[
+1.5,
+-0.18,
+-8.111
+],
+[
+3.38,
+-0.18,
+-8.8818
+]
+],
+[
+[
+1.22,
+-0.32999999999999996,
+-8.6762
+],
+[
+3.15,
+-0.32999999999999996,
+-9.4675
+]
+],
+[
+[
+0.95,
+-0.48,
+-9.2555
+],
+[
+2.9,
+-0.48,
+-10.055
+]
+],
+[
+[
+1.12,
+-0.63,
+-10.0152
+],
+[
+2.66,
+-0.63,
+-10.6466
+]
+]
+],
+"gw": [
+0,
+1,
+0
+],
+"gt": [
+2.4,
+0,
+-30
+],
+"fl": 0.0,
+"f": 0.0,
+"y": 0.3
 }
 ],
 "switches": [
@@ -1020,7 +1301,7 @@
 "id": "K02",
 "room": "0.01",
 "name": "Kapcsoló",
-"x": 6.646,
+"x": 6.65,
 "z": 6.85,
 "h": 1.05,
 "d": "W",
@@ -1055,30 +1336,32 @@
 "z": 2.965,
 "h": 1.2,
 "d": "E",
-"n": 2,
+"n": 3,
 "gangs": [
 [
 "L14"
 ],
 [
+"L90"
+],
+[
 "L04"
 ]
 ],
-"note": "Teraszajtónál, a pult fölött: tornác és kávésarok",
+"note": "Teraszajtónál, a pult fölött: tornác, északi kert, kávésarok",
 "vert": true,
-"col": "black",
 "f": 0.7,
 "y": 1.9,
-"m": 2,
+"m": 3,
 "cols": 1,
-"rows": 2
+"rows": 3
 },
 {
 "id": "K04",
 "room": "0.01",
 "name": "Kapcsoló",
-"x": 6.647,
-"z": 4.52,
+"x": 6.65,
+"z": 4.77,
 "h": 1.05,
 "d": "W",
 "n": 2,
@@ -1114,7 +1397,11 @@
 ],
 [
 "L37",
-"P01"
+"P01",
+"L38a",
+"L38b",
+"L39a",
+"L39b"
 ],
 [
 "MIND KI"
@@ -1302,7 +1589,7 @@
 "room": "1.04",
 "name": "Kapcsoló",
 "x": 2.42,
-"z": 8.169,
+"z": 8.166,
 "h": 1.05,
 "d": "N",
 "n": 2,
@@ -1327,7 +1614,7 @@
 "room": "1.04",
 "name": "Kapcsoló",
 "x": 2.62,
-"z": 8.169,
+"z": 8.166,
 "h": 1.05,
 "d": "N",
 "n": 1,
@@ -1349,8 +1636,8 @@
 "room": "1.04",
 "name": "Kapcsoló",
 "x": 0.66,
-"z": 5.152,
-"h": 1.15,
+"z": 5.154,
+"h": 1.25,
 "d": "S",
 "n": 1,
 "gangs": [
@@ -1361,7 +1648,7 @@
 "note": "Az ülőkéről elérhető, a párna fölött",
 "vert": false,
 "f": 3.45,
-"y": 4.6,
+"y": 4.7,
 "m": 1,
 "cols": 1,
 "rows": 1
@@ -1386,8 +1673,7 @@
 "L44b"
 ],
 [
-"L73a",
-"L73b"
+"L73"
 ]
 ],
 "note": "Ajtónál; a függeszték váltó az ágy két oldalával, a 3. a loggia",
@@ -1475,17 +1761,16 @@
 "room": "1.05",
 "name": "Kapcsoló",
 "x": 3.05,
-"z": 10.45,
+"z": 10.448,
 "h": 1.05,
 "d": "N",
 "n": 1,
 "gangs": [
 [
-"L74a",
-"L74b"
+"L74"
 ]
 ],
-"note": "Teraszajtónál: tetőterasz fényei",
+"note": "Teraszajtónál: a déli terasz LED-csíkja",
 "vert": false,
 "f": 3.45,
 "y": 4.5,
@@ -1538,7 +1823,6 @@
 "vert": false,
 "ip": "",
 "hidden": true,
-"col": "black",
 "f": 0.7,
 "y": 1.85,
 "cols": 2,
@@ -1562,7 +1846,6 @@
 "vert": false,
 "ip": "",
 "hidden": false,
-"col": "black",
 "f": 0.7,
 "y": 1.85,
 "cols": 2,
@@ -1586,7 +1869,6 @@
 "vert": false,
 "ip": "",
 "hidden": false,
-"col": "black",
 "f": 0.7,
 "y": 1.85,
 "cols": 2,
@@ -1610,7 +1892,6 @@
 "vert": true,
 "ip": "",
 "hidden": false,
-"col": "black",
 "f": 0.7,
 "y": 1.85,
 "cols": 1,
@@ -1621,7 +1902,7 @@
 "room": "0.01",
 "name": "Aljzat",
 "x": 2.649,
-"z": 4.7,
+"z": 4.62,
 "h": 0.62,
 "d": "E",
 "n": 2,
@@ -1644,7 +1925,7 @@
 "room": "0.01",
 "name": "Aljzat",
 "x": 2.649,
-"z": 5.7,
+"z": 5.6,
 "h": 0.62,
 "d": "E",
 "n": 2,
@@ -1666,8 +1947,8 @@
 "id": "A07",
 "room": "0.01",
 "name": "Aljzat",
-"x": 6.647,
-"z": 3.5,
+"x": 6.65,
+"z": 3.7,
 "h": 0.85,
 "d": "W",
 "n": 4,
@@ -1691,8 +1972,8 @@
 "id": "A08",
 "room": "0.01",
 "name": "Aljzat",
-"x": 6.646,
-"z": 3.9,
+"x": 6.65,
+"z": 4.1,
 "h": 0.3,
 "d": "W",
 "n": 2,
@@ -1714,8 +1995,8 @@
 "id": "A09",
 "room": "0.01",
 "name": "Aljzat",
-"x": 6.647,
-"z": 4.52,
+"x": 6.65,
+"z": 4.77,
 "h": 0.3,
 "d": "W",
 "n": 2,
@@ -1737,7 +2018,7 @@
 "id": "A10",
 "room": "0.01",
 "name": "Aljzat",
-"x": 6.646,
+"x": 6.65,
 "z": 2.52,
 "h": 0.3,
 "d": "W",
@@ -1748,7 +2029,7 @@
 "230"
 ],
 "circ": "A1",
-"note": "Üvegfal mellett, a növény mögött; az egyik hely kapcsolt (K04), az állólámpához, a kábel a szőnyeg alatt",
+"note": "Üvegfal mellett, a növény mögött; az egyik hely kapcsolt (K04), az állólámpához, a kábel a fal mentén",
 "vert": false,
 "ip": "",
 "hidden": false,
@@ -1922,7 +2203,7 @@
 "id": "A20",
 "room": "0.03",
 "name": "Aljzat",
-"x": 0.36,
+"x": 0.358,
 "z": 10.48,
 "h": 1.15,
 "d": "E",
@@ -2017,8 +2298,8 @@
 "room": "1.04",
 "name": "Aljzat",
 "x": 0.5,
-"z": 5.152,
-"h": 1.15,
+"z": 5.154,
+"h": 1.25,
 "d": "S",
 "n": 2,
 "kinds": [
@@ -2031,7 +2312,7 @@
 "ip": "",
 "hidden": false,
 "f": 3.45,
-"y": 4.6,
+"y": 4.7,
 "cols": 2,
 "rows": 1
 },
@@ -2040,7 +2321,7 @@
 "room": "1.04",
 "name": "Aljzat",
 "x": 2.52,
-"z": 8.169,
+"z": 8.166,
 "h": 0.3,
 "d": "N",
 "n": 1,
@@ -2107,7 +2388,7 @@
 "id": "A28",
 "room": "1.01",
 "name": "Aljzat",
-"x": 0.35,
+"x": 0.352,
 "z": 2.0,
 "h": 0.3,
 "d": "E",
@@ -2130,7 +2411,7 @@
 "id": "A29",
 "room": "1.01",
 "name": "Aljzat",
-"x": 6.65,
+"x": 6.648,
 "z": 2.1,
 "h": 0.3,
 "d": "W",
@@ -2155,7 +2436,7 @@
 "room": "1.02",
 "name": "Aljzat",
 "x": 5.75,
-"z": 5.15,
+"z": 5.154,
 "h": 0.3,
 "d": "S",
 "n": 2,
@@ -2177,7 +2458,7 @@
 "id": "A31",
 "room": "1.03",
 "name": "Aljzat",
-"x": 2.559,
+"x": 2.558,
 "z": 5.16,
 "h": 1.15,
 "d": "E",
@@ -2272,7 +2553,7 @@
 "id": "A35",
 "room": "1.05",
 "name": "Aljzat",
-"x": 6.65,
+"x": 6.648,
 "z": 10.19,
 "h": 0.6,
 "d": "W",
@@ -2319,7 +2600,7 @@
 "room": "1.05",
 "name": "Aljzat",
 "x": 4.9,
-"z": 10.45,
+"z": 10.448,
 "h": 0.3,
 "d": "N",
 "n": 2,
@@ -2355,6 +2636,7 @@
 "vert": false,
 "ip": "IP54",
 "hidden": false,
+"col": "black",
 "f": 0.7,
 "y": 1.2,
 "cols": 2,
@@ -2378,6 +2660,7 @@
 "vert": false,
 "ip": "IP54",
 "hidden": false,
+"col": "black",
 "f": 0.7,
 "y": 1.2,
 "cols": 2,
@@ -2387,8 +2670,8 @@
 "id": "A40",
 "room": "kültér",
 "name": "Aljzat",
-"x": 3.84,
-"z": 12.301,
+"x": 3.797,
+"z": 12.321,
 "h": 0.3,
 "d": "S",
 "n": 2,
@@ -2401,6 +2684,7 @@
 "vert": false,
 "ip": "IP54",
 "hidden": false,
+"col": "black",
 "f": 0.7,
 "y": 1.0,
 "cols": 2,
@@ -2410,8 +2694,8 @@
 "id": "A41",
 "room": "kültér",
 "name": "Aljzat",
-"x": 0.0,
-"z": 9.2,
+"x": -0.02,
+"z": 9.175,
 "h": 0.5,
 "d": "W",
 "n": 1,
@@ -2423,6 +2707,7 @@
 "vert": false,
 "ip": "IP54",
 "hidden": false,
+"col": "black",
 "f": 0.7,
 "y": 1.2,
 "cols": 1,
@@ -2432,8 +2717,8 @@
 "id": "A42",
 "room": "1.07",
 "name": "Aljzat",
-"x": 4.45,
-"z": 10.83,
+"x": 4.482,
+"z": 10.835,
 "h": 0.5,
 "d": "S",
 "n": 2,
@@ -2446,6 +2731,7 @@
 "vert": false,
 "ip": "IP54",
 "hidden": false,
+"col": "black",
 "f": 3.45,
 "y": 3.95,
 "cols": 2,
@@ -2468,6 +2754,7 @@
 "vert": false,
 "ip": "IP54",
 "hidden": false,
+"col": "black",
 "f": 3.45,
 "y": 3.95,
 "cols": 1,
@@ -2480,7 +2767,7 @@
 "room": "0.01",
 "name": "Elszívós főzőlap bekötés (400 V)",
 "x": 2.55,
-"z": 4.7,
+"z": 4.6,
 "h": 0.4,
 "d": "D",
 "circ": "E1",
@@ -2494,7 +2781,7 @@
 "room": "0.01",
 "name": "Mosogatógép",
 "x": 2.55,
-"z": 4.5,
+"z": 4.42,
 "h": 0.4,
 "d": "D",
 "circ": "E3",
@@ -2614,6 +2901,66 @@
 "n": 1,
 "f": 3.45,
 "y": 3.8
+},
+{
+"id": "F11",
+"room": "kert",
+"name": "Tesla Wall Connector Gen 3",
+"x": 0.59,
+"z": 44.45,
+"h": 1.29,
+"d": "W",
+"circ": "E7",
+"note": "A kocsibeálló DNy-i oszlopának nyugati oldalán, a doboz alja 1,10 m-en",
+"n": 1,
+"fl": 0.0,
+"form": "none",
+"f": 0.0,
+"y": 1.29
+},
+{
+"id": "F13",
+"room": "1.01",
+"name": "LED-tápok: északi loggia és tornác",
+"x": 0.35,
+"z": 2.55,
+"h": 0.35,
+"d": "E",
+"circ": "V4",
+"note": "Két táp (kb. 150 W és 100 W, 24 V) az alacsony szekrényben, levehető hátlap mögött, szellőzve; tömített átvezetés a loggiára",
+"n": 1,
+"f": 3.45,
+"y": 3.8
+},
+{
+"id": "F14",
+"room": "1.05",
+"name": "LED-táp: déli terasz",
+"x": 0.35,
+"z": 10.2,
+"h": 0.35,
+"d": "E",
+"circ": "V4",
+"note": "Egy táp (kb. 150 W, 24 V) a szekrényben, levehető hátlap mögött, szellőzve; tömített átvezetés a teraszra",
+"n": 1,
+"f": 3.45,
+"y": 3.8
+},
+{
+"id": "F12",
+"room": "kert",
+"name": "Villanyóra-szekrény",
+"x": -4.1,
+"z": 45.8,
+"h": 0.8,
+"d": "W",
+"circ": "—",
+"note": "60 × 30 × 160 cm, a nyugati kerítés vonalában, az ajtó kifelé nyílik; innen megy a ház és a Tesla-töltő földkábele",
+"n": 1,
+"fl": 0.0,
+"form": "none",
+"f": 0.0,
+"y": 0.8
 }
 ],
 "lowv": [
@@ -2635,8 +2982,8 @@
 "id": "G02",
 "room": "0.01",
 "name": "Szén-monoxid-érzékelő (kályha)",
-"x": 6.646,
-"z": 7.05,
+"x": 6.65,
+"z": 7.2,
 "h": 1.5,
 "d": "W",
 "form": "co",
@@ -2745,7 +3092,7 @@
 "note": "",
 "n": 1,
 "f": 3.45,
-"y": 6.241
+"y": 6.242
 },
 {
 "id": "G10",
@@ -2781,6 +3128,7 @@
 "V2": "Világítás, emelet",
 "V3": "Világítás, fürdők és gépészet",
 "V4": "Világítás, házhoz kötött kültér",
+"V5": "Világítás, északi kert",
 "A1": "Aljzatok, nappali és előtér",
 "A2": "Aljzat, kávégép",
 "A3": "Aljzatok, konyhapult és sziget",
@@ -2794,7 +3142,8 @@
 "E3": "Mosogatógép",
 "E4": "Hűtő és fagyasztó",
 "E5": "Mosógép",
-"E6": "Hőszivattyú"
+"E6": "Hőszivattyú",
+"E7": "Tesla fali töltő, 11 kW (3 × 16 A), földkábel"
 },
 "groups": {
 "L36": [
@@ -2806,11 +3155,13 @@
 "L36f",
 "L36g"
 ],
-"L14": [
-"L14a",
-"L14b",
-"L14c",
-"L14d"
+"L90": [
+"L90a",
+"L90b",
+"L90c",
+"L90d",
+"L90e",
+"L91"
 ]
 }
 }

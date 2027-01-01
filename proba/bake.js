@@ -80,8 +80,8 @@ vec3 bLM(vec2 l, vec2 dx, vec2 dy){ return l.x > 2.5 ? textureGrad(uLM1, l - vec
   mt.onBeforeCompile = (sh, r) => {
    prev && prev.call(mt, sh, r);
    Object.assign(sh.uniforms, U, {uNor: {value: n ? tex[n[0]] : one}, uNorS: {value: n ? n[1] : 1}, uNorK: {value: n ? n[2] : 0}, uDif: {value: d ? tex[d[0]] : one}, uDifS: {value: d ? d[1] : 1}, uDifK: {value: d ? d[2] : 0}, uDifM: {value: mean || new THREE.Vector3(1, 1, 1)}});
-   sh.vertexShader = VPARS + rep(sh.vertexShader, '#include <project_vertex>', ' vLU = lmuv; vBP = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#include <project_vertex>');
-   let f = FPARS + sh.fragmentShader;
+   sh.vertexShader = VPARS + (flat ? 'attribute vec3 elight; varying vec3 vEL;\n' : '') + rep(sh.vertexShader, '#include <project_vertex>', (flat ? ' vEL = elight;' : '') + ' vLU = lmuv; vBP = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#include <project_vertex>');
+   let f = FPARS + (flat ? 'varying vec3 vEL;\n' : '') + sh.fragmentShader;
    f = rep(f, '#include <normal_fragment_maps>', `#include <normal_fragment_maps>
  bool bkIn = uBake > 0.5 && bIn(vBP); bool bk = bkIn${flat ? '' : ' && vLU.x > 0.9'}; float bkD = 1.0;
  ${glass ? 'bool bkG = uBake > 0.5 && uIns > 0.5;' : ''}
@@ -98,7 +98,7 @@ vec3 bLM(vec2 l, vec2 dx, vec2 dy){ return l.x > 2.5 ? textureGrad(uLM1, l - vec
   vec3 pP = clamp(vBP, uPA + 0.02, uPB - 0.02), iv = 1.0 / (rV + step(abs(rV), vec3(1e-5)) * 1e-5);   // dobozvetített tükröződés
   vec3 t2 = max((uPA - pP) * iv, (uPB - pP) * iv); rV = pP + rV * min(min(t2.x, t2.y), t2.z) - uPC;
   radiance = textureLod(uRoom, rV, roughnessToMip(material.roughness)).rgb * uRoomI;
-  ${glass ? '' : `vec3 lmT = ${flat ? 'vec3(0.50, 0.475, 0.44)' : 'pow(bLM(vLU, bkX, bkY), vec3(2.2)) * uLMax * uGain'}; float lmL = dot(lmT, vec3(0.3, 0.59, 0.11));
+  ${glass ? '' : `vec3 lmT = ${flat ? '(vEL.x > 0.0 ? vEL * uLMax * uGain : vec3(0.50, 0.475, 0.44))' : 'pow(bLM(vLU, bkX, bkY), vec3(2.2)) * uLMax * uGain'}; float lmL = dot(lmT, vec3(0.3, 0.59, 0.11));
   reflectedLight.directDiffuse = vec3(0.0); reflectedLight.directSpecular = vec3(0.0);
   irradiance = vec3(0.0); iblIrradiance = lmT * PI * bkD; radiance *= smoothstep(0.0, 0.22, lmL);`}
  }`);
@@ -107,6 +107,18 @@ vec3 bLM(vec2 l, vec2 dx, vec2 dy){ return l.x > 2.5 ? textureGrad(uLM1, l - vec
   mt.customProgramCacheKey = () => 'bk2|' + pkey + '|' + (n ? 'n' : '') + (d ? 'd' : '') + (glass ? 'g' : '') + (tile ? 't' : '') + (flat ? 'f' : '');
   mt.needsUpdate = true;
  }
+ // v4.26: a villanyszerelvények a mögöttük lévő fal fényét kapják (bake/el.json: szerelvényenként 4 sarok), csúcsonként
+ const DIRS = {N: [0, 0, -1], S: [0, 0, 1], E: [1, 0, 0], W: [-1, 0, 0], U: [0, 1, 0], D: [0, -1, 0]};
+ let elD = null; try { elD = await (await fetch('bake/el.json')).json(); } catch (e) { console.warn('el.json', e); }
+ function lightFix(ms, data){
+  if (!elD) return 0; const L = []; for (const k of ['switches', 'sockets', 'lamps', 'fixed', 'lowv']) for (const p of data[k] || []) if (elD[p.id]){ const d = DIRS[p.d], y = Math.abs(d[1]) > 0.5 ? [0, 0, -1] : [0, 1, 0]; L.push({p: [p.x, p.y, p.z], d, y, x: [y[1] * d[2] - y[2] * d[1], y[2] * d[0] - y[0] * d[2], y[0] * d[1] - y[1] * d[0]], e: elD[p.id]}); }
+  let n = 0; for (const m of ms){ const P = m.geometry.attributes.position, A = new Float32Array(P.count * 3);
+   for (let i = 0; i < P.count; i++){ const X = P.getX(i), Y = P.getY(i), Z = P.getZ(i); let b = null, bd = 0.12;
+    for (const l of L){ const q = l.p, d = Math.hypot(X - q[0], Y - q[1], Z - q[2]) - Math.hypot(l.e.s[0], l.e.s[1]); if (d < bd) bd = d, b = l; }
+    if (!b) continue; const v = [X - b.p[0], Y - b.p[1], Z - b.p[2]], dt = (a, c) => a[0] * c[0] + a[1] * c[1] + a[2] * c[2], u = Math.min(1, Math.max(0, 0.5 + 0.5 * dt(v, b.x) / b.e.s[0])), w = Math.min(1, Math.max(0, 0.5 + 0.5 * dt(v, b.y) / b.e.s[1])), c = b.e.c; n++;
+    for (let k = 0; k < 3; k++) A[3 * i + k] = Math.max(0.0005, (c[0][k] * (1 - u) + c[1][k] * u) * (1 - w) + (c[2][k] * (1 - u) + c[3][k] * u) * w); }
+   m.geometry.setAttribute('elight', new THREE.BufferAttribute(A, 3)); }
+  return n; }
  // fotózott ég
  const st = await tl.loadAsync('bake/sky.jpg'); st.colorSpace = THREE.NoColorSpace; st.wrapS = THREE.RepeatWrapping; st.minFilter = THREE.LinearFilter; st.generateMipmaps = false;
  const sky = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), new THREE.ShaderMaterial({side: THREE.BackSide, depthTest: false, depthWrite: false, uniforms: {t: {value: st}, m: {value: j.skyMax * 1.7}, h: {value: j.skyH}},
@@ -134,5 +146,5 @@ vec3 bLM(vec2 l, vec2 dx, vec2 dy){ return l.x > 2.5 ? textureGrad(uLM1, l - vec
  // melyik helyiségben van a kamera (−1: kint)
  function roomAt(p){ return ROOMS.findIndex(r => p.x > r[1][0] - 0.1 && p.x < r[2][0] + 0.1 && p.y > r[1][1] - 0.2 && p.y < r[2][1] + 0.15 && p.z > r[1][2] - 0.05 && p.z < r[2][2] + 0.05); }
  function setRoom(i, env){ const r = ROOMS[i]; U.uPA.value.set(...r[1]); U.uPB.value.set(...r[2]); U.uPC.value.set(...r[3]); U.uWin.value.set(...r[4]); if (env) U.uRoom.value = env.texture; }
- return {U, applyUV, patch, sky, envTex: et, info: j, ROOMS, PMAX, loadRooms, roomAt, setRoom};
+ return {U, applyUV, patch, lightFix, sky, envTex: et, info: j, ROOMS, PMAX, loadRooms, roomAt, setRoom};
 }

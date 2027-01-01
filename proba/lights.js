@@ -10,10 +10,11 @@ export async function initLights({THREE, scene, camera, meshes, frameHooks, rend
  const all = [...L.interior.map(l => ({...l, side: 'in'})), ...L.exterior.map(l => ({...l, side: 'out'}))];
  for (const l of all){ l.level = 0; l.pos = new THREE.Vector3(...l.p); l.col = new THREE.Color(l.c); }
  // izzó anyagok
- const EM = {lampw: [], ricepaper: [], shade: [], ledw: [], lampo: [], fire: []};
+ const EM = {lampw: [], ricepaper: [], shade: [], ledw: [], lampo: [], ledstrip: [], fire: []};
  const seen = new Set();
  for (const m of meshes){ const k = m.userData.mat; if (!(k in EM) || seen.has(m.material)) continue; seen.add(m.material); EM[k].push(m.material);
   if (k === 'ricepaper' || k === 'shade'){ m.material.emissive = new THREE.Color(k === 'shade' ? 0xffb77a : 0xffd9a8); }
+  if (k === 'ledstrip') m.material.emissive = new THREE.Color(0xffc98a), m.material.emissiveIntensity = 0;   // v4.26: lépcsőfokok LED-csíkja
   m.castShadow = m.castShadow && k !== 'lampw' && k !== 'ledw' && k !== 'lampo'; }
  // pontfény-készlet
  const N = Math.min(poolSize || 8, renderer && renderer.capabilities && renderer.capabilities.isWebGL2 ? 8 : 4);   // v4.10: Questen 3
@@ -34,7 +35,7 @@ export async function initLights({THREE, scene, camera, meshes, frameHooks, rend
  let st = {inL: 0, outL: 0, night: false, morning: false};
  function levels(el, h){
   // el: napmagasság fokban, h: helyi óra (tizedes)
-  const night = h >= 23 || h < 5.5, morning = h >= 5.5 && h < 10 && el < 6;
+  const night = h >= 23.5 || h < 5.5, morning = h >= 5.5 && h < 10 && el < 6;
   let inL = 0, outL = 0;
   if (el > 6) inL = 0; else if (el > -4) inL = 0.6 * (6 - el) / 10; else inL = 1;
   if (el > 0) outL = 0; else if (el > -4) outL = 0.5; else outL = 1;
@@ -47,16 +48,17 @@ export async function initLights({THREE, scene, camera, meshes, frameHooks, rend
    } else {
     v = outL;
     if (l.g === 'uplight' || l.g === 'grass') v = el <= 0 ? 1 : 0;
-    if (night && el < 0) v = 0;
+    if (night && el < 0) v = l.g === 'steps' ? 0.1 : 0;   // 23:30 után csak a lépcső, 10 %-on
    }
    l.level = v;
   }
   const stepNight = night && el < 0 ? 0.1 : 0;
-  st = {inL: night && el < 0 ? 0.1 : (morning ? Math.max(inL, 0.7) : inL), outL: Math.max(night && el < 0 ? 0 : outL, stepNight), night, morning};
+  st = {inL: night && el < 0 ? 0.1 : (morning ? Math.max(inL, 0.7) : inL), outL: night && el < 0 ? 0 : outL, step: Math.max(night && el < 0 ? 0 : outL, stepNight), night, morning};
   for (const m of EM.lampw) m.emissiveIntensity = 0.05 + 1.6 * st.inL;
   for (const m of EM.ledw) m.emissiveIntensity = 0.02 + 1.4 * st.inL;
   for (const m of EM.ricepaper) m.emissiveIntensity = 0.45 * st.inL;
   for (const m of EM.shade) m.emissiveIntensity = 0.35 * st.inL;
+  for (const m of EM.ledstrip) m.emissiveIntensity = 2.6 * st.step;
   for (const m of EM.lampo) m.emissiveIntensity = 0.05 + 3.0 * st.outL;
   for (const [l, mt, ms] of pools){ mt.opacity = Math.min(1, 0.55 * l.i * l.level); ms.visible = mt.opacity > 0.002; }
   assign(true);
