@@ -3,7 +3,7 @@
 // 2. Láthatósági tábla (vr/cells.json, s/vrdata.py): a mostani helyről takarásban lévő cellák nem rajzolódnak.
 // 3. A távoli cellák egyszerűsített, csúcsszínes változata (vr/hlod.bin) rajzolódik; a levélkártyákból távol kevesebb, nagyobb látszik.
 // Az eredeti hálók a sugárkövetéshez (teleport, ajtók, ütközés) változatlanul megmaradnak, csak nem rajzolódnak.
-import {KIND, TEX, NOISE_KINDS, GLSL} from './detail.js';
+import {KIND, TEX, NOISE_KINDS, GLSL, ROT, DECKS} from './detail.js';
 import {NOR, DIF} from './bake.js';
 // ezek saját anyaggal maradnak (áttetsző, mozgó, vagy a lámpák vezérlik)
 const OWN = new Set(['glass', 'frosted', 'smoke', 'water', 'poolwater', 'spawater', 'langlap', 'fencemesh', 'art', 'leafcard', 'lampw', 'ricepaper', 'shade', 'ledw', 'lampo', 'fire', 'redled', 'redline']);
@@ -31,7 +31,7 @@ export function zoneOf(x, y, z){
  if (y > 3.4){ const o = outOf(x, y, z); return o === 'LG' || o === 'RT' ? o : null; }
  const o = outOf(x, y, z); return o === 'HS' ? 'NT' : o;
 }
-const VARY = 'flat varying vec4 vM0, vM1, vM2, vM3, vM4, vM5; flat varying vec3 vM6;\n';
+const VARY = 'flat varying vec4 vM0, vM1, vM2, vM3, vM4, vM5; flat varying vec4 vM6;\n';
 export async function buildFast({THREE, scene, meshes, bake, camera, renderer, isBaked}){
  const [cj, hb] = await Promise.all([fetch('vr/cells.json').then(r => r.json()), fetch('vr/hlod.bin').then(r => r.arrayBuffer())]);
  const img = f => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = 'tex/' + f; });
@@ -50,8 +50,8 @@ export async function buildFast({THREE, scene, meshes, bake, camera, renderer, i
  // anyagtábla: 7 képpont anyagonként
  const W = 7, TB = new Float32Array(mats.length * W * 4), mi = new Map();
  mats.forEach((m, i) => { mi.set(m, i); const n = mname.get(m), k = KIND[n] || [0, 1], t = TEX[n], nr = NOR[n], d = DIF[n], o = i * W * 4, kind = k[0] === 9 ? 10 : k[0], noProc = t && NOISE_KINDS.has(kind);
-  TB.set([m.color.r, m.color.g, m.color.b, m.roughness, m.metalness, noProc || !kind ? 0 : 1, kind, k[1], t ? cf.indexOf(t[0]) : -1, t ? t[1] : 1, t ? t[2] : 0, (n === 'tile60' ? 1 : 0) + (m.flatShading ? 2 : 0), ...(t ? means[t[0]] || [1, 1, 1] : [1, 1, 1]), nr ? nf.indexOf(nr[0]) : -1,
-   nr ? nr[1] : 1, nr ? nr[2] : 0, d ? cf.indexOf(d[0]) : -1, d ? d[1] : 1, ...(d ? means[d[0]] || [1, 1, 1] : [1, 1, 1]), d ? d[2] : 0, m.emissive.r * m.emissiveIntensity, m.emissive.g * m.emissiveIntensity, m.emissive.b * m.emissiveIntensity, 0], o); });
+  TB.set([m.color.r, m.color.g, m.color.b, m.roughness, m.metalness, noProc || !kind ? 0 : 1, kind, k[1], t ? cf.indexOf(t[0]) : -1, t ? t[1] : 1, t ? t[2] : 0, (n === 'tile60' ? 1 : 0) + (m.flatShading ? 2 : 0) + (DECKS.has(n) ? 4 : 0), ...(t ? means[t[0]] || [1, 1, 1] : [1, 1, 1]), nr ? nf.indexOf(nr[0]) : -1,
+   nr ? nr[1] : 1, nr ? nr[2] : 0, d ? cf.indexOf(d[0]) : -1, d ? d[1] : 1, ...(d ? means[d[0]] || [1, 1, 1] : [1, 1, 1]), d ? d[2] : 0, m.emissive.r * m.emissiveIntensity, m.emissive.g * m.emissiveIntensity, m.emissive.b * m.emissiveIntensity, ROT[n] || 0], o); });
  const tb = new THREE.DataTexture(TB, W, mats.length, THREE.RGBAFormat, THREE.FloatType); tb.needsUpdate = true;
  // ---- közös anyag
  const mt = new THREE.MeshStandardMaterial({side: THREE.DoubleSide, dithering: true}); mt.name = 'vrUber';
@@ -62,14 +62,15 @@ export async function buildFast({THREE, scene, meshes, bake, camera, renderer, i
   Object.assign(sh.uniforms, U, bake ? bake.U : {});
   sh.vertexShader = `attribute float mid; attribute vec2 lmuv; uniform sampler2D uMT; varying vec3 vWP, vWN; centroid varying vec2 vLU;\n` + VARY + need(sh.vertexShader, '#include <project_vertex>', `
  vWP = transformed; vWN = objectNormal; vLU = lmuv; int mr = int(mid + 0.5);
- vM0 = texelFetch(uMT, ivec2(0, mr), 0); vM1 = texelFetch(uMT, ivec2(1, mr), 0); vM2 = texelFetch(uMT, ivec2(2, mr), 0); vM3 = texelFetch(uMT, ivec2(3, mr), 0); vM4 = texelFetch(uMT, ivec2(4, mr), 0); vM5 = texelFetch(uMT, ivec2(5, mr), 0); vM6 = texelFetch(uMT, ivec2(6, mr), 0).rgb;
+ vM0 = texelFetch(uMT, ivec2(0, mr), 0); vM1 = texelFetch(uMT, ivec2(1, mr), 0); vM2 = texelFetch(uMT, ivec2(2, mr), 0); vM3 = texelFetch(uMT, ivec2(3, mr), 0); vM4 = texelFetch(uMT, ivec2(4, mr), 0); vM5 = texelFetch(uMT, ivec2(5, mr), 0); vM6 = texelFetch(uMT, ivec2(6, mr), 0);
 #include <project_vertex>`);
   let f = VARY + `precision highp sampler2DArray; uniform sampler2DArray uCA, uNA; centroid varying vec2 vLU; uniform float uBake, uGain, uLMax, uRoomI, uIns; uniform sampler2D uLM0, uLM1; uniform samplerCube uRoom; uniform vec3 uBA, uBB, uPA, uPB, uPC, uWin;
 #define uKind int(vM1.z + 0.5)
 #define uSz vM1.w
 ` + G + `
 vec3 tW(vec3 N){ vec3 w = pow(abs(N), vec3(6.0)); return w / (w.x + w.y + w.z); }
-vec3 tri(vec3 P, vec3 w, float s, float l){ vec3 c = vec3(0.0); if (w.x > 0.02) c += w.x * texture(uCA, vec3(P.zy / s, l)).rgb; if (w.y > 0.02) c += w.y * texture(uCA, vec3(P.zx / s, l)).rgb; if (w.z > 0.02) c += w.z * texture(uCA, vec3(P.xy / s, l)).rgb; return c / max(0.9, dot(step(vec3(0.02), w), w)); }
+float gGx = 0.0;
+vec3 tri(vec3 P, vec3 w, float s, float l){ vec3 c = vec3(0.0); if (w.x > 0.02) c += w.x * texture(uCA, vec3(P.zy / s, l)).rgb; if (w.y > 0.02) c += w.y * texture(uCA, vec3((gGx > 0.5 ? P.xz : P.zx) / s, l)).rgb; if (w.z > 0.02) c += w.z * texture(uCA, vec3(P.xy / s, l)).rgb; return c / max(0.9, dot(step(vec3(0.02), w), w)); }
 vec3 triN(vec3 P, vec3 N, vec3 w){ vec3 o = vec3(0.0); vec2 t; float s = vM4.x, l = vM3.w;
  if (w.x > 0.02){ t = texture(uNA, vec3(P.zy / s, l)).xy * 2.0 - 1.0; o += w.x * vec3(0.0, t.y, t.x); }
  if (w.y > 0.02){ t = texture(uNA, vec3(P.zx / s, l)).xy * 2.0 - 1.0; o += w.y * vec3(t.y, 0.0, t.x); }
@@ -80,11 +81,12 @@ vec3 bLM(vec2 l, vec2 dx, vec2 dy){ return l.x > 2.5 ? textureGrad(uLM1, l - vec
 ` + sh.fragmentShader;
   f = need(f, '#include <color_fragment>', ` diffuseColor.rgb = vM0.rgb; vec3 gN = normalize(vWN), gW = tW(gN); vec3 tP = vWP; float tL = 1.0; int mf = int(vM2.w + 0.5); vec2 tQ = vWP.xz; float cD = length(cameraPosition - vWP);
  if ((mf & 1) == 1){ vec2 tid = floor((abs(gN.y) > 0.6 ? vWP.xz : vWP.xy) / uSz); tP += vec3(h2(tid), h2(tid + 1.7), h2(tid + 3.1)) * 7.0; }
+ vec3 dP = vWP, dN = gN; if ((mf & 4) == 4){ gGx = 1.0; if (vM6.w != 0.0){ dP = rotP(vWP, vM6.w); dN = rotN(vWP, gN, vM6.w); tP = dP; gW = tW(dN); } }
  if (vM2.x > -0.5){ vec3 tR = clamp(tri(tP, gW, vM2.y, vM2.x) / max(vM3.rgb, vec3(0.02)), 0.0, 2.5); diffuseColor.rgb *= mix(vec3(1.0), tR, vM2.z); tL = dot(tR, vec3(0.3, 0.59, 0.11)); }
- if (vM1.y > 0.5 && cD < 14.0) diffuseColor.rgb *= detailMul(vWP, gN);`);
+ if (vM1.y > 0.5 && cD < 14.0) diffuseColor.rgb *= detailMul(dP, dN);`);
   f = need(f, '#include <roughnessmap_fragment>', 'float roughnessFactor = vM0.w; if (vM2.x > -0.5) roughnessFactor = clamp(roughnessFactor * mix(1.0, 1.35 - 0.35 * tL, 0.6 * vM2.z), 0.03, 1.0);');
   f = need(f, '#include <metalnessmap_fragment>', 'float metalnessFactor = vM1.x;');
-  f = need(f, '#include <emissivemap_fragment>', 'totalEmissiveRadiance += vM6;');
+  f = need(f, '#include <emissivemap_fragment>', 'totalEmissiveRadiance += vM6.rgb;');
   f = need(f, '#include <normal_fragment_maps>', ` if ((mf & 2) == 2) normal = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition)));
  bool bk = uBake > 0.5 && vLU.x > 0.9 && bIn(vWP); float bkD = 1.0;
  if (uBake > 0.5 && cD < 9.0){ vec3 nW = transformNormalByInverseViewMatrix(normal, viewMatrix);
@@ -99,7 +101,7 @@ vec3 bLM(vec2 l, vec2 dx, vec2 dy){ return l.x > 2.5 ? textureGrad(uLM1, l - vec
   reflectedLight.directDiffuse = vec3(0.0); reflectedLight.directSpecular = vec3(0.0); irradiance = vec3(0.0); iblIrradiance = lmT * PI * bkD; radiance *= smoothstep(0.0, 0.22, lmL); }`);
   sh.fragmentShader = f;
  };
- mt.customProgramCacheKey = () => 'vrUber1';
+ mt.customProgramCacheKey = () => 'vrUber2';
  const far = new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.85, metalness: 0, side: THREE.DoubleSide}), farIn = new THREE.MeshBasicMaterial({vertexColors: true, side: THREE.DoubleSide}); farIn.color.setScalar(cj.lmScale || 1);
  // ---- cellák összeállítása
  const cells = new Map(), grow = (a, n) => { if (n <= a.length) return a; const b = new a.constructor(Math.max(n, a.length * 2)); b.set(a); return b; };

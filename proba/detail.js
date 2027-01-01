@@ -5,7 +5,7 @@
 // Olcsó, a Quest 3-on is elfut; minden anyagon egyszer fordul le.
 export const KIND = {
  clad: [1, 0.14], cladwood: [1, 0.12],
- deck: [2, 0.145], deckz: [2, 0.145],
+ deck: [2, 0.145], deckz: [2, 0.145], deckj: [2, 0.145], decks: [2, 0.145], deckp: [14, 0.11], cedar: [5, 1], cedarb: [5, 1], cedarc: [5, 1],
  tile60: [3, 0.6], tiles: [3, 0.3], oattile: [3, 0.3], microcem: [7, 1], bathstone: [3, 0.6], ledgestone: [6, 1],
  grass: [4, 1], field: [4, 1],
  oak: [5, 1], oakfurn: [5, 1], hpl_oak: [5, 1], birch: [5, 1], door: [5, 1],
@@ -15,16 +15,21 @@ export const KIND = {
  teak: [5, 1], aspen: [5, 1], textilene: [10, 0.008], papercord: [10, 0.012], denim: [11, 1], stoneheat: [6, 0.3], sandwall: [7, 1], oat: [7, 1], fencemesh: [9, 0.05], rattan: [9, 0.011], lombmag: [12, 1], bark: [6, 1], barkw: [6, 1], barkp: [6, 1], barkt: [6, 1], barks: [6, 1], limest: [6, 1], ceram: [6, 1], jute: [10, 0.012], wicker: [10, 0.02], rug: [10, 0.008],
  linen: [11, 1], linensand: [11, 1], boucle: [11, 1], wool: [11, 1], ncs_green: [11, 1], sage: [11, 1], weaver: [11, 1], paloma: [11, 1], sandcush: [11, 1], fabric2: [11, 1], greencord: [10, 0.006], bimini: [11, 1], boatdeck: [6, 0.5]
 };
+// v4.23: a teraszdeszkák iránya felületenként (radián; 99 = a tűzrakó padok körül sugárirányú lécek); DECKS: az erezet a deszka hosszában fut
+export const ROT = {deckj: 166.8 * Math.PI / 180, decks: 157.2 * Math.PI / 180, deckp: 99};
+export const DECKS = new Set(['deck', 'deckz', 'deckj', 'decks', 'deckp']);
 export const GLSL = `
 varying vec3 vWP; varying vec3 vWN;
 uniform int uKind; uniform float uSz;
-uniform sampler2D uTex; uniform float uTexS, uTexK, uTexR; uniform vec3 uTexMean;
+uniform sampler2D uTex; uniform float uTexS, uTexK, uTexR, uRot, uGx; uniform vec3 uTexMean;
 vec3 triTex(vec3 P, vec3 N){ vec3 w = pow(abs(N), vec3(6.0)); w /= (w.x + w.y + w.z);
  vec3 c = vec3(0.0);
  if (w.x > 0.01) c += texture2D(uTex, P.zy / uTexS).rgb * w.x;
- if (w.y > 0.01) c += texture2D(uTex, P.zx / uTexS).rgb * w.y;
+ if (w.y > 0.01) c += texture2D(uTex, (uGx > 0.5 ? P.xz : P.zx) / uTexS).rgb * w.y;
  if (w.z > 0.01) c += texture2D(uTex, P.xy / uTexS).rgb * w.z;
  return c; }
+vec3 rotP(vec3 P, float r){ if (r > 90.0){ vec2 d = P.xz - vec2(-0.523, -6.0705); return vec3(length(d), P.y, atan(-d.y, -d.x) * 1.25); } float c = cos(r), s = sin(r); return vec3(P.x * c + P.z * s, P.y, P.z * c - P.x * s); }
+vec3 rotN(vec3 P, vec3 N, float r){ float c = cos(r), s = sin(r); if (r > 90.0){ vec2 d = normalize(P.xz - vec2(-0.523, -6.0705)); c = d.x; s = d.y; } return vec3(N.x * c + N.z * s, N.y, N.z * c - N.x * s); }
 float h1(float n){ return fract(sin(n * 127.1) * 43758.5453); }
 float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -38,11 +43,11 @@ vec3 detailMul(vec3 P, vec3 N){
   float u = uv.x / uSz, s = fract(u); float id = floor(u);
   float seam = smoothstep(0.0, 0.05, s) * smoothstep(1.0, 0.95, s);
   m = mix(0.72, 1.0, seam) * (0.9 + 0.18 * h1(id)) * (0.94 + 0.12 * fbm(vec2(u * 2.0, uv.y * 0.8)));
- } else if (uKind == 2){ // teraszdeszka
+ } else if (uKind == 2 || uKind == 14){ // teraszdeszka
   vec2 q = floorish ? (a.x > 0.0 ? uv : uv) : uv;
   float u = q.y / uSz, s = fract(u), id = floor(u);
   float v = (q.x + h1(id) * 3.0) / 2.4, j = fract(v);
-  float seam = smoothstep(0.0, 0.06, s) * smoothstep(1.0, 0.94, s) * smoothstep(0.0, 0.004, j) * smoothstep(1.0, 0.996, j);
+  float seam = smoothstep(0.0, 0.06, s) * smoothstep(1.0, 0.94, s) * (uKind == 14 ? 1.0 : smoothstep(0.0, 0.004, j) * smoothstep(1.0, 0.996, j));
   m = mix(0.62, 1.0, seam) * (0.88 + 0.2 * h1(id + floor(v) * 17.0)) * (0.93 + 0.12 * vn(vec2(q.x * 3.0, u * 4.0)));
  } else if (uKind == 3){ // burkolat fugával
   vec2 g = uv / uSz, f = fract(g), id = floor(g);
@@ -86,7 +91,7 @@ const GLOSS = {
  blackglass: [0.07, 0, 2.5], sanitary: [0.15, 0, 2.0], ceramic: [0.28, 0, 1.8], mug: [0.3, 0, 1.6], mirror: [0.02, 1, 3],
  chrome: [0.07, 1, 3.0], steel: [0.32, 1, 2.0], brass: [0.28, 1, 2.0], alu: [0.42, 0.8, 1.5], blacksteel: [0.55, 0.6, 1.2],
  cognac: [0.45, 0, 1.3], stone: [0.5, 0, 1.3], stonest: [0.75, 0, 1], concrete: [0.88, 0, 1], slab: [0.82, 0, 1],
- deck: [0.78, 0, 1], deckz: [0.78, 0, 1], clad: [0.8, 0, 1], cladwood: [0.8, 0, 1], plinth: [0.75, 0, 1], render: [0.92, 0, 1],
+ deck: [0.78, 0, 1], deckz: [0.78, 0, 1], deckj: [0.78, 0, 1], decks: [0.78, 0, 1], deckp: [0.78, 0, 1], cedar: [0.6, 0, 1], cedarb: [0.6, 0, 1], cedarc: [0.6, 0, 1], greydoor: [0.5, 0, 1], clad: [0.8, 0, 1], cladwood: [0.8, 0, 1], plinth: [0.75, 0, 1], render: [0.92, 0, 1],
  wallin: [0.9, 0, 1], sandwall: [0.9, 0, 1], paintA: [0.9, 0, 1], paintB: [0.9, 0, 1], paintC: [0.9, 0, 1],
  tv: [0.12, 0, 2.0], pv: [0.12, 0.2, 2.0], tesla_w: [0.15, 0.3, 2.5], ranger_g: [0.22, 0.5, 2.2], tint: [0.05, 0.3, 2.5],
  rim: [0.25, 0.9, 2], carwhite: [0.18, 0.35, 2.2], cargrey: [0.2, 0.1, 2.2], carglass: [0.04, 0, 2.5], headl: [0.06, 0.3, 2.5], wheelg: [0.32, 0.7, 1.8], galv: [0.42, 0.85, 1.6], spashell: [0.14, 0, 1.8], antr: [0.55, 0.1, 1.1], white_hull: [0.2, 0, 2], poolwater: [0.05, 0, 2], spawater: [0.08, 0, 2], darkm: [0.5, 0.3, 1.2]
@@ -100,7 +105,8 @@ export const TEX = {
  wallin: ['roller.jpg', 0.5, 0.55], sandwall: ['roller.jpg', 0.5, 0.55],
  stone: ['soapstone.jpg', 0.6, 0.4], bathstone: ['limestone.jpg', 1.5, 0.25], ledgestone: ['ledgestone.jpg', 0.9, 0.45], linen: ['linen.jpg', 0.15, 0.3], linensand: ['linen.jpg', 0.15, 0.3],
  // kert – GARDENER 3d-texturak-kert-v1.md (2026-12-20)
- deck: ['wood_deck.jpg', 1.2, 0.45], deckz: ['wood_deck.jpg', 1.2, 0.45], clad: ['wood_clad.jpg', 1.0, 0.5], cladwood: ['wood_clad.jpg', 1.0, 0.5],
+ deck: ['wood_deck.jpg', 1.2, 0.45], deckz: ['wood_deck.jpg', 1.2, 0.45], deckj: ['wood_deck.jpg', 1.2, 0.45], decks: ['wood_deck.jpg', 1.2, 0.45], deckp: ['wood_deck.jpg', 1.2, 0.45],
+ cedar: ['wood_fine.jpg', 0.9, 0.7], cedarb: ['wood_fine.jpg', 1.0, 0.7], cedarc: ['wood_fine.jpg', 1.1, 0.7], clad: ['wood_clad.jpg', 1.0, 0.5], cladwood: ['wood_clad.jpg', 1.0, 0.5],
  bark: ['bark_b.jpg', 1.5, 0.95], barkw: ['bark_b.jpg', 1.7, 0.95], barkp: ['bark_p.jpg', 0.8, 0.9], barkt: ['bark_t.jpg', 0.7, 0.85], barks: ['bark_s.jpg', 1.2, 0.4], limest: ['limestone.jpg', 0.9, 0.8], ceram: ['concrete_fine.jpg', 0.8, 0.35],
  concrete: ['concrete.jpg', 1.5, 0.35], plinth: ['concrete.jpg', 1.5, 0.3], slab: ['concrete_fine.jpg', 1.0, 0.4], render: ['plaster.jpg', 2.0, 0.5],
  stonest: ['stone_rough.jpg', 1.0, 0.55], boatdeck: ['concrete.jpg', 2.0, 0.4],
@@ -129,11 +135,12 @@ export async function applyDetail(THREE, meshes, opt = {}){
    sh.uniforms.uKind = {value: k[0]}; sh.uniforms.uSz = {value: k[1]};
    sh.uniforms.uTex = {value: useTex ? tx : white}; sh.uniforms.uTexS = {value: useTex ? TEX[name][1] : 1};
    sh.uniforms.uTexK = {value: useTex ? TEX[name][2] : 0}; sh.uniforms.uTexMean = {value: useTex ? tx.userData.mean : new THREE.Vector3(1, 1, 1)};
+   sh.uniforms.uRot = {value: ROT[name] || 0}; sh.uniforms.uGx = {value: DECKS.has(name) ? 1 : 0};
    sh.vertexShader = 'varying vec3 vWP; varying vec3 vWN;\n' + sh.vertexShader.replace('#include <begin_vertex>',
     '#include <begin_vertex>\n vWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vWN = normalize(mat3(modelMatrix) * objectNormal);');
-   const proc = (useTex && NOISE_KINDS.has(k[0])) ? '' : ' diffuseColor.rgb *= detailMul(vWP, normalize(vWN));';
+   const proc = (useTex && NOISE_KINDS.has(k[0])) ? '' : ' diffuseColor.rgb *= uRot == 0.0 ? detailMul(vWP, normalize(vWN)) : detailMul(rotP(vWP, uRot), rotN(vWP, normalize(vWN), uRot));';
    const tex = useTex ? ` vec3 tP = vWP; if (uKind == 3){ vec2 tid = floor((abs(vWN.y) > 0.6 ? vWP.xz : vWP.xy) / uSz); tP += vec3(h2(tid) * 7.0, h2(tid + 1.7) * 7.0, h2(tid + 3.1) * 7.0); }
- vec3 tC = triTex(tP, normalize(vWN)); vec3 tR = clamp(tC / max(uTexMean, vec3(0.02)), 0.0, 2.5);
+ vec3 tC = uRot == 0.0 ? triTex(tP, normalize(vWN)) : triTex(rotP(tP, uRot), rotN(tP, normalize(vWN), uRot)); vec3 tR = clamp(tC / max(uTexMean, vec3(0.02)), 0.0, 2.5);
  diffuseColor.rgb *= mix(vec3(1.0), tR, uTexK); float tL = dot(tR, vec3(0.3, 0.59, 0.11));` : '';
    sh.fragmentShader = GLSL + sh.fragmentShader.replace('#include <color_fragment>',
     '#include <color_fragment>\n' + (k[0] === 9 ? MESH : tex + proc));

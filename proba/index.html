@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tunde Lakehouse – 3D próba v4.22</title>
+<title>Tunde Lakehouse – 3D próba v4.23</title>
 <meta name="claude:search" content="Böngészőben futó, körbejárható 3D modell egy vízparti nyaralóról és kertjéről, a folyó mindkét partjával, fákkal és környezettel. Kívülről forgatható, belülről első személyű sétával bejárható, alapbútorokkal. Rétegkapcsolókkal a tető, az emelet, a bútorok, a kert, a fák és a környezet külön ki- és bekapcsolható, előre beállított nézőpontokkal.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
@@ -119,7 +119,7 @@ body.pinning #view canvas,body.editing #view canvas{cursor:crosshair}
 <div id="labels"></div>
 <aside class="panel" id="panel">
  <h1>Tunde Lakehouse</h1>
- <div class="sub">Szarvas, Holt-Körös · ház v12 (7,00 × 12,30 m, FFL +0,70, csavart cölöp) · kert KT-02 v9.5.13 (+v9.5.14 szomszéd) · belső DESIGNER v2 · 3D v4.22 próba · piros vonal = telekhatár</div>
+ <div class="sub">Szarvas, Holt-Körös · ház v12 (7,00 × 12,30 m, FFL +0,70, csavart cölöp) · kert KT-02 v9.5.13 (+v9.5.14 szomszéd) · belső DESIGNER v2 · 3D v4.23 próba · piros vonal = telekhatár</div>
  <button id="toggle" aria-expanded="true">Panel</button>
  <div class="body">
   <h2>Mód</h2>
@@ -721,7 +721,9 @@ loadModel().then(async () => {
   const {initEditor} = await import('./edit.js');
   // v4.22: az átépített tárgyak (fürdők, konyhai csap, fiókos szekrények, mosógép) régi helyi eltolása kimarad
   try { if (!store.get('edits.v422', null)){ const st = store.get('edits.v421', null); if (st){ const ns = JSON.parse(JSON.stringify(st)); for (const k of [1, 2, 141, 142, 181, 182, 233, 234, 235, 236, 238, 239, 240, 312, 382, 383, 384, 385, 386]) delete (ns.items || {})[k]; store.set('edits.v422', ns); } } } catch (e) { console.warn('mig422', e); }
-  editor = initEditor({scene, camera, renderer, controls, meshes, applyLayers, store, $, on, setLayer, items: modelItems, modelVer: 'v422',
+  // v4.23: az áthelyezett vagy átépített tárgyak régi helyi eltolása kimarad
+  try { if (!store.get('edits.v423', null)){ const st = store.get('edits.v422', null); if (st){ const ns = JSON.parse(JSON.stringify(st)); for (const k of [34, 120, 121, 177, 230, 247, 253, 261, 276, 285, 357]) delete (ns.items || {})[k]; store.set('edits.v423', ns); } } } catch (e) { console.warn('mig423', e); }
+  editor = initEditor({scene, camera, renderer, controls, meshes, applyLayers, store, $, on, setLayer, items: modelItems, modelVer: 'v423',
    getMode: () => mode, onFrame: f => frameHooks.push(f),
    goCam: (pos, tgt, cam) => { if (cam && cam.layers){ for (const [k, v] of Object.entries(cam.layers)) if (k in on) setLayer(k, v); applyLayers(); }
     if (cam && cam.mode === 'walk'){ setMode('walk'); placePlayer([pos.x, pos.y - EYE, pos.z], [tgt.x, tgt.y, tgt.z]); } else { setMode('orbit'); flyTo(pos, tgt); } }});
@@ -730,13 +732,14 @@ loadModel().then(async () => {
   const OPS = new Map(); for (const it of (modelItems || [])) if (it && it.op) OPS.set(it.id, it);
   const opS = new Map(), ease = t => t * t * (3 - 2 * t);
   const opApply = (id, t) => { const it = OPS.get(id), g = editor.extract(id); if (!g) return; const o = it.op, piv = g.userData.pivot, e = ease(t);
-   const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(...o.ax), o.a * e), h = new THREE.Vector3(...o.h);
+   const tt = o.k === 'tt' && t < 0, e2 = ease(Math.abs(t));   // v4.23 bukó-nyíló: 0…1 bukó (alsó él), 0…−1 nyíló (függőleges él)
+   const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(...(tt ? o.ax2 : o.ax)), tt ? o.a2 * e2 : o.a * e), h = new THREE.Vector3(...(tt ? o.h2 : o.h));
    const p = piv.clone().sub(h).applyQuaternion(q).add(h); if (o.T) p.add(new THREE.Vector3(...o.T).multiplyScalar(e));
    if (o.k === 'roll'){ const H = it.bbox[5] - it.bbox[4]; g.position.copy(piv); g.position.y += H * 0.92 * e; g.quaternion.identity(); g.scale.set(1, 1 - 0.92 * e, 1); g.updateMatrixWorld(true); return; }   // v4.14: redőny felgördül
    g.position.copy(p); g.quaternion.copy(q); g.updateMatrixWorld(true); };
   for (const [id, it] of OPS){ const t0 = it.op.init ? 1 : 0; opS.set(id, {t: t0, target: t0}); if (t0) opApply(id, t0); }
   const opToggle = id => { const it = OPS.get(id); const ids = it.op.grp ? [...OPS.values()].filter(x => x.op.grp === it.op.grp).map(x => x.id) : [id];
-   const tgt = opS.get(id).target > 0.5 ? 0 : 1; ids.forEach((k, i) => { const s = opS.get(k); s.target = tgt; s.delay = it.op.k === 'fold' ? (tgt ? Math.min(i, 8 - i) : 4 - Math.min(i, 8 - i)) * 0.06 : 0; }); };
+   const cur = opS.get(id).target, tgt = it.op.k === 'tt' ? (cur > 0.5 ? -1 : cur < -0.5 ? 0 : 1) : cur > 0.5 ? 0 : 1; ids.forEach((k, i) => { const s = opS.get(k); s.target = tgt; s.delay = it.op.k === 'fold' ? (tgt ? Math.min(i, 8 - i) : 4 - Math.min(i, 8 - i)) * 0.06 : 0; }); };
   frameHooks.push(dt => { for (const [id, s] of opS){ if (s.t === s.target) continue; if (s.delay > 0){ s.delay -= dt; continue; }
    const d = s.target - s.t; s.t += Math.sign(d) * Math.min(Math.abs(d), dt / 0.9); opApply(id, s.t); if (!renderer.xr.isPresenting) shadowDirty(2); else if (Math.abs(s.target - s.t) < 1e-6) shadowDirty(1); } });
   let opDown = null; const opRay = new THREE.Raycaster();

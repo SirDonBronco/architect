@@ -4,6 +4,7 @@
 // bake/sky.jpg, env.png : fotózott ég (Poly Haven kloofendal_48d_partly_cloudy_puresky, CC0), a napot a valódi irányba forgatva
 // Kikapcsolva (uBake = 0) minden anyag pontosan a v4.17-es, valós idejű megvilágítást adja.
 export const NOR = { // domborzat: [fájl, minta mérete m-ben, erősség]
+ cedar: ['n_oak.jpg', 0.9, 0.7], cedarb: ['n_oak.jpg', 1.0, 0.7], cedarc: ['n_oak.jpg', 1.1, 0.7],
  oak: ['n_wood_floor.jpg', 1.6, 0.7], oakfurn: ['n_oak.jpg', 1.2, 0.6], hpl_oak: ['n_oak.jpg', 1.2, 0.4], birch: ['n_plywood.jpg', 1.25, 0.4], teak: ['n_oak.jpg', 0.9, 0.7], door: ['n_oak.jpg', 1.4, 0.4],
  tile60: ['n_plaster.jpg', 1.5, 0.35], bathstone: ['n_plaster.jpg', 1.5, 0.3], microcem: ['n_plaster.jpg', 2.0, 0.5], wallin: ['n_roller.jpg', 0.5, 0.16], white: ['n_roller.jpg', 0.5, 0.05], sandwall: ['n_roller.jpg', 0.5, 0.16], render: ['n_plaster.jpg', 1.6, 0.8],
  bark: ['n_bark_b.jpg', 1.5, 1.3], barkw: ['n_bark_b.jpg', 1.7, 1.5], barkp: ['n_bark_p.jpg', 0.8, 1.2], barkt: ['n_bark_t.jpg', 0.7, 1.0], barks: ['n_bark_s.jpg', 1.2, 0.35],

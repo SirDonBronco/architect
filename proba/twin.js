@@ -15,7 +15,7 @@ const CAT = [
  ['10_Szomszedok_kornyezet', t => t.has('kornyezet')],
  ['05_Kert', t => true]];
 const MATN = {alu: 'Aluminium', bark: 'Fakereg', birch: 'Nyirfa', blacksteel: 'Fekete_acel', boucle: 'Boucle_karpit', clad: 'Homlokzat_fuggoleges_szurke_fa', cladwood: 'Faburkolat_kerti_epulet',
- cognac: 'Konyakbarna_bor', concrete: 'Beton', corten: 'Corten_acel', cream: 'Krem_festes', dark: 'Antracit', darkm: 'Antracit_matt', deck: 'Teraszdeszka', deckz: 'Teraszdeszka_steg', door: 'Ajtolap',
+ cognac: 'Konyakbarna_bor', concrete: 'Beton', corten: 'Corten_acel', cream: 'Krem_festes', dark: 'Antracit', darkm: 'Antracit_matt', deck: 'Teraszdeszka', deckz: 'Teraszdeszka_steg', deckj: 'Teraszdeszka_steg2', decks: 'Teraszdeszka_lepcso', deckp: 'Teraszdeszka_pad', cedar: 'Cedrus_1', cedarb: 'Cedrus_2', cedarc: 'Cedrus_3', greydoor: 'Szurke_lap', door: 'Ajtolap',
  fabric: 'Textil', fabric2: 'Textil_2', field: 'Mezo_gyep', fire: 'Tuzrako', fl_ach: 'Virag_cickafark', fl_as: 'Virag_oszirozsa', fl_gs: 'Virag_gyongyvirag', fl_ir: 'Virag_irisz', fl_la: 'Virag_levendula',
  fl_ly: 'Virag_fuzeny', fl_pa: 'Diszfu_tolla', fl_pt: 'Virag_petunia', fl_sa: 'Virag_zsalya', flame: 'Lang', frosted: 'Uveg_savmart', glass: 'Uveg', grass: 'Gyep', gravel: 'Kavics', gravel2: 'Kavics_parkolo',
  grout: 'Fuga', hedge: 'Sovenylomb', hpl_oak: 'HPL_tolgy', lampw: 'Lampa_feny', leaf: 'Lomb', leafd: 'Lomb_sotet', leafs: 'Lomb_nyar', leafw: 'Lomb_fuz', ledstrip: 'LED_szalag', linen: 'Vaszon',
