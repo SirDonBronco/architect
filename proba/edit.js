@@ -412,6 +412,15 @@ export function initEditor(ctx){
   if (local){ const q = localPins.find(x => x.id === p.id); q.status = st; store.set('pins', localPins); renderPins(); }
   else if (db) db.doc('megjegyzesek/' + p.id).update({status: st}).catch(e => toast('Nem sikerült: ' + e.message));
  }
+ // megjegyzések, tárgymozgatások és helyi pillanatképek szövege egy listában: a beszélgetésbe illeszthető
+ $('pinCopy').onclick = async () => {
+  const P = [...remotePins, ...localPins].filter(p => p.status === 'nyitott'), ch = changes();
+  if (!P.length && !ch.length && !localShots.length){ toast('Nincs nyitott megjegyzés ebben a böngészőben.'); return; }
+  const txt = [...P.map((p, i) => `${i + 1}. ${p.text}\n   [hely ${p.p.join(' ; ')} | nézet ${(p.cam && p.cam.pos || []).join(' ; ')} | ${p.created.slice(0, 16)}]`),
+   ...ch.map(c => '• ' + c.text), ...localShots.map(s => `Kép: ${s.title} – ${s.comment || ''} [nézet ${(s.cam && s.cam.pos || []).join(' ; ')} → ${(s.cam && s.cam.tgt || []).join(' ; ')} | ${s.created.slice(0, 16)}]`)].join('\n');
+  let ok = false; try { await navigator.clipboard.writeText(txt); ok = true; } catch (e) {}
+  ask(ok ? 'A lista a vágólapon van, illeszd be a beszélgetésbe.' : 'Jelöld ki és másold ki a listát, majd illeszd be a beszélgetésbe:', {area: txt, ok: 'Bezár', cancel: null});
+ };
  renderPins();
  const v3 = new THREE.Vector3();
  ctx.onFrame(() => {

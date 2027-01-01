@@ -166,6 +166,7 @@ body.pinning #view canvas,body.editing #view canvas{cursor:crosshair}
   <ul class="lst" id="shotList"></ul>
   <h2>Megjegyzések</h2>
   <ul class="lst" id="pinList"></ul>
+  <button id="pinCopy" style="margin-top:6px">Megjegyzések másolása</button>
   <div class="row" id="sharedNote" style="margin-top:6px">A változások ebben a böngészőben mentődnek.</div>
   <h2>Fény</h2>
   <div class="seg" role="group" aria-label="Fény"><button id="bkOn" aria-pressed="true" disabled>Valósághű nappal</button><button id="bkOff" aria-pressed="false">Mozgatható nap</button></div>
@@ -720,7 +721,7 @@ loadModel().then(async () => {
    try { cc = (await (await fetch('https://api.country.is/', {cache: 'no-store'})).json()).country; } catch (e) {}
    if (!cc) try { cc = (await (await fetch('https://ipapi.co/country/', {cache: 'no-store'})).text()).trim(); } catch (e) {}
    const ok = cc === 'HU' || cc === 'SE'; hide(!ok); $('geoNote').hidden = ok; })();
-  const {initEditor} = await import('./edit.js');
+  const {initEditor} = await import('./edit.js?v=4261');
   // v4.22: az átépített tárgyak (fürdők, konyhai csap, fiókos szekrények, mosógép) régi helyi eltolása kimarad
   try { if (!store.get('edits.v422', null)){ const st = store.get('edits.v421', null); if (st){ const ns = JSON.parse(JSON.stringify(st)); for (const k of [1, 2, 141, 142, 181, 182, 233, 234, 235, 236, 238, 239, 240, 312, 382, 383, 384, 385, 386]) delete (ns.items || {})[k]; store.set('edits.v422', ns); } } } catch (e) { console.warn('mig422', e); }
   // v4.23: az áthelyezett vagy átépített tárgyak régi helyi eltolása kimarad
