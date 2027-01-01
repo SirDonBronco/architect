@@ -72,10 +72,13 @@ vec3 detailMul(vec3 P, vec3 N){
 `;
 // v4.8: drótfonat (rombusz 5 cm): a szálakon kívül eldobott pixel; távolról rácsos áttetszés
 const MESH = ` { vec3 aN = abs(normalize(vWN)); vec2 q = vec2(aN.x > aN.z ? vWP.z : vWP.x, vWP.y) / uSz;
- vec2 d = vec2(q.x + q.y, q.x - q.y) * 0.7071; vec2 f = abs(fract(d) - 0.5); vec2 fw = fwidth(d);
- float w = uSz < 0.03 ? 0.2 : 0.06; float cov = max(smoothstep(w + fw.x, w, 0.5 - f.x), smoothstep(w + fw.y, w, 0.5 - f.y));
- if (max(fw.x, fw.y) > 0.35){ float r = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453); if (r > (uSz < 0.03 ? 2.0 : 0.22)) discard; }
- else if (cov < 0.5 && !(uSz < 0.03 && max(fw.x, fw.y) > 0.22)) discard; } `;
+ vec2 d = vec2(q.x + q.y, q.x - q.y) * 0.7071; vec2 fw = max(fwidth(d), vec2(1e-4));
+ if (uSz > 0.03){   // v4.22 kerítésháló: pontos területi lefedettség (a drót szélessége a pixelre átlagolva) – távolról egyenletes fátyol, nincs szemcse
+  const float w = 0.045; vec2 a = d + 0.5 - fw * 0.5, b = d + 0.5 + fw * 0.5;
+  vec2 c = ((floor(b) - floor(a)) * 2.0 * w + clamp(fract(b) - 0.5, -w, w) - clamp(fract(a) - 0.5, -w, w)) / fw;
+  diffuseColor.a = clamp(1.0 - (1.0 - c.x) * (1.0 - c.y), 0.0, 1.0); if (diffuseColor.a < 0.01) discard; }
+ else { vec2 f = abs(fract(d) - 0.5); float w = 0.2; float cov = max(smoothstep(w + fw.x, w, 0.5 - f.x), smoothstep(w + fw.y, w, 0.5 - f.y));
+  if (max(fw.x, fw.y) <= 0.22 && cov < 0.5) discard; } } `;
 // v4.16 fényes/matt: [roughness, metalness, envMapIntensity]; null = marad a modell értéke
 const GLOSS = {
  tile60: [0.62, 0, 1.0], oattile: [0.28, 0, 1.6], bathstone: [0.5, 0, 1.2], ledgestone: [0.75, 0, 1.0], tiles: [0.7, 0, 1], microcem: [0.62, 0, 1.2],
@@ -138,6 +141,7 @@ export async function applyDetail(THREE, meshes, opt = {}){
     '#include <roughnessmap_fragment>\n roughnessFactor = clamp(roughnessFactor * mix(1.0, 1.35 - 0.35 * tL, 0.6 * uTexK), 0.03, 1.0);');
   };
   if (k[0] === 9) mt.side = THREE.DoubleSide;
+  if (name === 'fencemesh'){ mt.transparent = true; mt.depthWrite = false; }
   mt.customProgramCacheKey = () => 'tlhd' + k[0] + '_' + k[1] + (useTex ? '_t' + TEX[name][0] : '');
   mt.needsUpdate = true;
  }

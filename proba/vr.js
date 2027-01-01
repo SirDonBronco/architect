@@ -226,10 +226,12 @@ export function initVR(c){
  const fw = new V3(), rt = new V3();
  const pressed = (st, i) => { const b = st.src && st.src.gamepad && st.src.gamepad.buttons[i]; return !!(b && b.pressed); };
  // v4.21: ha a képkockaidő tartósan hosszú, a felbontás lépcsőnként csökken (1,0 → 0,7), nyugalomban visszanő
+ const QL = [[1, 0.35], [1, 1], [0.9, 1], [0.8, 1], [0.7, 1]]; let qi = 1, fov = -1;   // v4.22: [felbontás, peremritkítás] – ha bírja a szemüveg, a kép széle is éles
  let vpS = 1, vpT = 0, vpA = 1 / 72, vpHold = 0, vpLast = 0, fc = 0;
  function adapt(){
   const now = performance.now(), d = Math.min(0.1, (now - vpLast) / 1000); vpLast = now; vpA += (d - vpA) * 0.04; vpT += d; vpHold -= d;
-  if (vpT > 0.7){ if (vpA > 1 / 62 && vpS > 0.7){ vpS = Math.max(0.7, vpS - 0.1); vpT = 0; vpHold = 12; } else if (vpA < 1 / 68 && vpS < 1 && vpHold <= 0){ vpS = Math.min(1, vpS + 0.1); vpT = 0; vpHold = 6; } }
+  if (vpT > 0.7){ if (vpA > 1 / 62 && qi < 4){ qi++; vpT = 0; vpHold = qi === 1 ? 40 : 12; } else if (vpA < 1 / 68 && qi > 0 && vpHold <= 0){ qi--; vpT = 0; vpHold = 6; } }
+  vpS = QL[qi][0]; if (fov !== QL[qi][1]){ fov = QL[qi][1]; try { renderer.xr.setFoveation(fov); } catch (e) {} }
   try { const f = renderer.xr.getFrame(), ps = f && f.getViewerPose(renderer.xr.getReferenceSpace()); if (ps) for (const v of ps.views) if (v.requestViewportScale) v.requestViewportScale(vpS); } catch (e) {}
  }
  function aimEnd(st, x, y){ if (st.aim && Math.hypot(x, y) < 0.3){ st.aim = false; if (st.hit && st.hit.kind === 'floor') teleport(st.hit.p); } }
@@ -353,7 +355,7 @@ export function initVR(c){
    rig.add(camera); camera.position.set(0, 0, 0); camera.quaternion.identity();
    renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
    await renderer.xr.setSession(s); session = s;
-   try { renderer.xr.setFoveation(1); } catch (e) {}
+   try { renderer.xr.setFoveation(0.35); } catch (e) {} qi = 0; fov = -1;
    try { if (s.supportedFrameRates && [...s.supportedFrameRates].includes(72)) s.updateTargetFrameRate(72).catch(() => {}); } catch (e) {}
    vpS = 1; vpT = 0; vpA = 1 / 72; vpHold = 0;
    onEnter && onEnter();
