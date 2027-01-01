@@ -50,7 +50,7 @@ export async function buildFast({THREE, scene, meshes, bake, camera, renderer, i
  // anyagtábla: 7 képpont anyagonként
  const W = 7, TB = new Float32Array(mats.length * W * 4), mi = new Map();
  mats.forEach((m, i) => { mi.set(m, i); const n = mname.get(m), k = KIND[n] || [0, 1], t = TEX[n], nr = NOR[n], d = DIF[n], o = i * W * 4, kind = k[0] === 9 ? 10 : k[0], noProc = t && NOISE_KINDS.has(kind);
-  TB.set([m.color.r, m.color.g, m.color.b, m.roughness, m.metalness, noProc || !kind ? 0 : 1, kind, k[1], t ? cf.indexOf(t[0]) : -1, t ? t[1] : 1, t ? t[2] : 0, (n === 'tile60' ? 1 : 0) + (m.flatShading ? 2 : 0) + (DECKS.has(n) ? 4 : 0), ...(t ? means[t[0]] || [1, 1, 1] : [1, 1, 1]), nr ? nf.indexOf(nr[0]) : -1,
+  TB.set([m.color.r, m.color.g, m.color.b, m.roughness, m.metalness, noProc || !kind ? 0 : 1, kind, k[1], t ? cf.indexOf(t[0]) : -1, t ? t[1] : 1, t ? t[2] : 0, (n === 'tile60' ? 1 : 0) + (m.flatShading ? 2 : 0) + (DECKS.has(n) ? 4 : 0) + (n === 'grass' || n === 'field' ? 8 : 0), ...(t ? means[t[0]] || [1, 1, 1] : [1, 1, 1]), nr ? nf.indexOf(nr[0]) : -1,
    nr ? nr[1] : 1, nr ? nr[2] : 0, d ? cf.indexOf(d[0]) : -1, d ? d[1] : 1, ...(d ? means[d[0]] || [1, 1, 1] : [1, 1, 1]), d ? d[2] : 0, m.emissive.r * m.emissiveIntensity, m.emissive.g * m.emissiveIntensity, m.emissive.b * m.emissiveIntensity, ROT[n] || 0], o); });
  const tb = new THREE.DataTexture(TB, W, mats.length, THREE.RGBAFormat, THREE.FloatType); tb.needsUpdate = true;
  // ---- közös anyag
@@ -64,7 +64,7 @@ export async function buildFast({THREE, scene, meshes, bake, camera, renderer, i
  vWP = transformed; vWN = objectNormal; vLU = lmuv; int mr = int(mid + 0.5);
  vM0 = texelFetch(uMT, ivec2(0, mr), 0); vM1 = texelFetch(uMT, ivec2(1, mr), 0); vM2 = texelFetch(uMT, ivec2(2, mr), 0); vM3 = texelFetch(uMT, ivec2(3, mr), 0); vM4 = texelFetch(uMT, ivec2(4, mr), 0); vM5 = texelFetch(uMT, ivec2(5, mr), 0); vM6 = texelFetch(uMT, ivec2(6, mr), 0);
 #include <project_vertex>`);
-  let f = VARY + `precision highp sampler2DArray; uniform sampler2DArray uCA, uNA; centroid varying vec2 vLU; uniform float uBake, uGain, uLMax, uRoomI, uIns; uniform sampler2D uLM0, uLM1; uniform samplerCube uRoom; uniform vec3 uBA, uBB, uPA, uPB, uPC, uWin;
+  let f = VARY + `precision highp sampler2DArray; uniform sampler2DArray uCA, uNA; centroid varying vec2 vLU; uniform float uBake, uGain, uLMax, uRoomI, uIns, uNight, uGMax; uniform vec3 uGAmb; uniform sampler2D uLM0, uLM1, uLM2, uLM3, uGnd; uniform samplerCube uRoom; uniform vec3 uBA, uBB, uPA, uPB, uPC, uWin;
 #define uKind int(vM1.z + 0.5)
 #define uSz vM1.w
 ` + G + `
@@ -77,7 +77,9 @@ vec3 triN(vec3 P, vec3 N, vec3 w){ vec3 o = vec3(0.0); vec2 t; float s = vM4.x, 
  if (w.z > 0.02){ t = texture(uNA, vec3(P.xy / s, l)).xy * 2.0 - 1.0; o += w.z * vec3(t.x, t.y, 0.0); }
  return normalize(N + vM4.y * o); }
 bool bIn(vec3 p){ return all(greaterThan(p, uBA)) && all(lessThan(p, uBB)) && (p.y < 3.44 || p.z < 10.7); }
-vec3 bLM(vec2 l, vec2 dx, vec2 dy){ return l.x > 2.5 ? textureGrad(uLM1, l - vec2(3.0, 1.0), dx, dy).rgb : textureGrad(uLM0, l - 1.0, dx, dy).rgb; }
+vec3 bLM(vec2 l, vec2 dx, vec2 dy){ return l.x > 6.5 ? textureGrad(uLM3, l - vec2(7.0, 1.0), dx, dy).rgb : l.x > 4.5 ? textureGrad(uLM2, l - vec2(5.0, 1.0), dx, dy).rgb : l.x > 2.5 ? textureGrad(uLM1, l - vec2(3.0, 1.0), dx, dy).rgb : textureGrad(uLM0, l - 1.0, dx, dy).rgb; }
+// v4.27 este: a lámpák talajra és a talaj közelébe jutó fénye (felülnézeti térkép)
+vec3 bGnd(vec3 p){ vec2 q = (p.xz + vec2(10.0, 22.0)) / vec2(24.0, 96.0); vec3 c = pow(texture2D(uGnd, q).rgb, vec3(2.2)) * uGMax; vec2 e = smoothstep(vec2(0.0), vec2(0.03), q) * smoothstep(vec2(0.0), vec2(0.03), 1.0 - q); return mix(uGAmb, c, e.x * e.y); }
 ` + sh.fragmentShader;
   f = need(f, '#include <color_fragment>', ` diffuseColor.rgb = vM0.rgb; vec3 gN = normalize(vWN), gW = tW(gN); vec3 tP = vWP; float tL = 1.0; int mf = int(vM2.w + 0.5); vec2 tQ = vWP.xz; float cD = length(cameraPosition - vWP);
  if ((mf & 1) == 1){ vec2 tid = floor((abs(gN.y) > 0.6 ? vWP.xz : vWP.xy) / uSz); tP += vec3(h2(tid), h2(tid + 1.7), h2(tid + 3.1)) * 7.0; }
@@ -88,21 +90,24 @@ vec3 bLM(vec2 l, vec2 dx, vec2 dy){ return l.x > 2.5 ? textureGrad(uLM1, l - vec
   f = need(f, '#include <metalnessmap_fragment>', 'float metalnessFactor = vM1.x;');
   f = need(f, '#include <emissivemap_fragment>', 'totalEmissiveRadiance += vM6.rgb;');
   f = need(f, '#include <normal_fragment_maps>', ` if ((mf & 2) == 2) normal = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition)));
- bool bk = uBake > 0.5 && vLU.x > 0.9 && bIn(vWP); float bkD = 1.0;
+ bool bkE = uBake > 0.5 && uNight > 0.5 && vLU.x > 4.5; bool bk = bkE || (uBake > 0.5 && vLU.x > 0.9 && vLU.x < 4.5 && bIn(vWP)); float bkD = 1.0;
  if (uBake > 0.5 && cD < 9.0){ vec3 nW = transformNormalByInverseViewMatrix(normal, viewMatrix);
   if (vM4.z > -0.5) diffuseColor.rgb *= mix(vec3(1.0), clamp(tri(tP, tW(nW), vM4.w, vM4.z) / vM5.rgb, 0.0, 2.5), vM5.w);
   if (vM3.w > -0.5){ vec3 nP = triN(tP, nW, tW(nW)); vec3 wl = normalize(uWin - vWP); bkD = clamp((1.0 + 0.85 * dot(nP, wl)) / (1.0 + 0.85 * dot(nW, wl)), 0.35, 1.9); normal = normalize((viewMatrix * vec4(nP, 0.0)).xyz); } }`);
   f = need(f, '#include <lights_fragment_maps>', `#include <lights_fragment_maps>
  vec2 bkX = dFdx(vLU), bkY = dFdy(vLU);
  if (bk){
-  vec3 rV = reflect(-geometryViewDir, geometryNormal); rV = normalize(mix(rV, geometryNormal, pow4(material.roughness))); rV = transformDirectionByInverseViewMatrix(rV, viewMatrix);
+  if (!bkE){ vec3 rV = reflect(-geometryViewDir, geometryNormal); rV = normalize(mix(rV, geometryNormal, pow4(material.roughness))); rV = transformDirectionByInverseViewMatrix(rV, viewMatrix);
   vec3 pP = clamp(vWP, uPA + 0.02, uPB - 0.02), iv = 1.0 / (rV + step(abs(rV), vec3(1e-5)) * 1e-5); vec3 t2 = max((uPA - pP) * iv, (uPB - pP) * iv); rV = pP + rV * min(min(t2.x, t2.y), t2.z) - uPC;
-  radiance = textureLod(uRoom, rV, roughnessToMip(material.roughness)).rgb * uRoomI; vec3 lmT = pow(bLM(vLU, bkX, bkY), vec3(2.2)) * uLMax * uGain; float lmL = dot(lmT, vec3(0.3, 0.59, 0.11));
-  reflectedLight.directDiffuse = vec3(0.0); reflectedLight.directSpecular = vec3(0.0); irradiance = vec3(0.0); iblIrradiance = lmT * PI * bkD; radiance *= smoothstep(0.0, 0.22, lmL); }`);
+  radiance = textureLod(uRoom, rV, roughnessToMip(material.roughness)).rgb * uRoomI; } vec3 lmT = pow(bLM(vLU, bkX, bkY), vec3(2.2)) * uLMax * uGain; float lmL = dot(lmT, vec3(0.3, 0.59, 0.11));
+  reflectedLight.directDiffuse = vec3(0.0); reflectedLight.directSpecular = vec3(0.0); irradiance = vec3(0.0); iblIrradiance = lmT * PI * (bkE ? 1.0 : bkD); radiance *= bkE ? 1.0 : smoothstep(0.0, uNight > 0.5 ? 0.10 : 0.22, lmL); }
+ else if (uBake > 0.5 && uNight > 0.5){ irradiance = vec3(0.0); if ((mf & 8) == 8){ reflectedLight.directDiffuse = vec3(0.0); reflectedLight.directSpecular = vec3(0.0); iblIrradiance = bGnd(vWP) * PI; }
+  else { vec3 nW2 = transformNormalByInverseViewMatrix(normal, viewMatrix); iblIrradiance = bIn(vWP) ? vec3(0.42, 0.36, 0.28) * PI : mix(uGAmb, bGnd(vWP), exp(-max(0.0, vWP.y - 1.6) * 0.9)) * PI * mix(0.45, 1.0, clamp(nW2.y * 0.5 + 0.5, 0.0, 1.0)); } }`);
   sh.fragmentShader = f;
  };
- mt.customProgramCacheKey = () => 'vrUber2';
+ mt.customProgramCacheKey = () => 'vrUber3';
  const far = new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.85, metalness: 0, side: THREE.DoubleSide}), farIn = new THREE.MeshBasicMaterial({vertexColors: true, side: THREE.DoubleSide}); farIn.color.setScalar(cj.lmScale || 1);
+ if (bake) bake.patch(far, 'vrfar');
  // ---- cellák összeállítása
  const cells = new Map(), grow = (a, n) => { if (n <= a.length) return a; const b = new a.constructor(Math.max(n, a.length * 2)); b.set(a); return b; };
  const cellFor = (tags, sp, kind) => { const key = kind + '|' + tags + '|' + sp; let c = cells.get(key); if (!c) cells.set(key, c = {key, tags, tl: tags.split('+'), sp, kind, P: new Float32Array(3072), Q: new Int16Array(4096), L: new Float32Array(2048), M: new Uint8Array(1024), I: new Uint32Array(3072), T: new Uint16Array(1024), nv: 0, nt: 0}); return c; };
@@ -147,6 +152,7 @@ vec3 bLM(vec2 l, vec2 dx, vec2 dy){ return l.x > 2.5 ? textureGrad(uLM1, l - vec
  for (const h of cj.hlod){ const c = cells.get('u|' + h.k); if (!c) continue; const g = new THREE.BufferGeometry(); let o = h.o; const n = h.nv, p = new Uint16Array(hb, o, 3 * n), I = new Uint16Array(hb, o += 6 * n, 3 * h.nt), q = new Int8Array(hb, o += 6 * h.nt, 3 * n), k = new Uint8Array(hb, o += 3 * n, 3 * n), P = new Float32Array(3 * n), Q = new Int8Array(4 * n), K = new Uint16Array(4 * n);
   for (let i = 0; i < n; i++){ for (let a = 0; a < 3; a++){ P[3 * i + a] = h.p[a] + p[3 * i + a] * h.p[3]; Q[4 * i + a] = q[3 * i + a]; K[4 * i + a] = Math.round((k[3 * i + a] / 255) ** 2 * 65535); } K[4 * i + 3] = 65535; }
   g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Q, 4, true)); g.setAttribute('color', new THREE.BufferAttribute(K, 4, true)); g.setIndex(new THREE.BufferAttribute(I, 1));
+  if (h.nc){ const k2 = new Uint8Array(hb, h.nc, 3 * n), K2 = new Uint16Array(4 * n); for (let i = 0; i < n; i++){ for (let a = 0; a < 3; a++) K2[4 * i + a] = Math.round((k2[3 * i + a] / 255) ** 2 * 65535); K2[4 * i + 3] = 65535; } c.colD = g.attributes.color; c.colN = new THREE.BufferAttribute(K2, 4, true); }
   c.lod = mk(g, h.lm ? farIn : far, c); c.lm = h.lm; c.far = h.d; }
  const Z = new Map(cj.zones.map((z, i) => [z, i])), vis = cj.vis;   // vis[cella] = zónák bitmaszkja
  const FAR = new THREE.Sphere(new THREE.Vector3(0, -1e7, 0), 0), special = src.filter(m => !base.has(m) && m.userData.mat !== 'leafcard');
@@ -160,9 +166,10 @@ vec3 bLM(vec2 l, vec2 dx, vec2 dy){ return l.x > 2.5 ? textureGrad(uLM1, l - vec
   if (!ch) return; for (const c of cells.values()){ if (c.kind !== 'u') continue; let h = false; for (const i of gone) if (c.items.has(i)){ h = true; c.items.delete(i); } if (!h) continue; const o = new c.I.constructor(c.I.length); let n = 0; for (let t = 0; t < c.nt; t++) if (!gone.has(c.T[t])){ o[n++] = c.I[3 * t]; o[n++] = c.I[3 * t + 1]; o[n++] = c.I[3 * t + 2]; }
    c.full.geometry.setIndex(new THREE.BufferAttribute(o.subarray(0, n), 1)); c.I = o.slice(0, n); c.T = c.T.filter(i => !gone.has(i)); c.nt = n / 3; if (!c.lm && !c.tags.startsWith('butor')) c.dirty = c.tags === 'kert' && c.sp !== 'HS'; }
  }
- const parts = new Map();
+ const parts = new Map(); let ntWas = false;
  function update(on, shadow){
   if (!live) return; camera.updateWorldMatrix(true, false); p.setFromMatrixPosition(camera.matrixWorld); syncItems();
+  const nt = !!(bake && bake.U.uNight.value > 0.5); if (nt !== ntWas){ ntWas = nt; for (const c of cells.values()) if (c.colN && c.lod) c.lod.geometry.setAttribute('color', nt ? c.colN : c.colD); }
   const whole = on.haz === false || on.emelet === false || on.teto === false; zone = whole ? null : zoneOf(p.x, p.y, p.z); const zb = zone !== null && Z.has(zone) ? Z.get(zone) : -1, baked = isBaked();
   const seen = k => zb < 0 || vis[k] === undefined || ((vis[k] / 2 ** zb) & 1) === 1;
   for (const c of cells.values()){

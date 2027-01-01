@@ -31,13 +31,17 @@ export const ROOMS = [
  ['room5', [0.4, 3.45, 8.28], [6.65, 6.2, 10.6], [3.3, 4.9, 9.5], [2.9, 4.8, 10.7]]
 ];
 
+// v4.27 este: ami nincs a fénytérképen (gyep, növények, kocsik, apró tárgyak), az a talajtérképből kap fényt
+export const NIGHT_REST = name => `if (uBake > 0.5 && uNight > 0.5 && !bk){ vec3 nW2 = transformNormalByInverseViewMatrix(normal, viewMatrix);
+  ${name === 'grass' || name === 'field' ? 'reflectedLight.directDiffuse = vec3(0.0); reflectedLight.directSpecular = vec3(0.0); irradiance = vec3(0.0); iblIrradiance = bGnd(vBP) * PI;'
+  : 'irradiance = vec3(0.0); iblIrradiance = bIn(vBP) ? vec3(0.42, 0.36, 0.28) * PI : mix(uGAmb, bGnd(vBP), exp(-max(0.0, vBP.y - 1.6) * 0.9)) * PI * mix(0.45, 1.0, clamp(nW2.y * 0.5 + 0.5, 0.0, 1.0));'} }`;
 export async function loadBake(THREE, renderer){
  const j = await (await fetch('bake/uv.json')).json(), buf = await (await fetch('bake/uv.bin')).arrayBuffer();
  const tl = new THREE.TextureLoader(), byName = new Map(j.meshes.map(m => [m.name, m]));
  const one = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1); one.needsUpdate = true;
  const small = /OculusBrowser|Quest/.test(navigator.userAgent) || renderer.capabilities.maxTextureSize < 4096;   // a Quest a 2048-as lapokat kapja
  const maxA = Math.min(8, renderer.capabilities.getMaxAnisotropy());
- const U = {uBake: {value: 0}, uGain: {value: j.gain}, uLMax: {value: j.max}, uLM0: {value: null}, uLM1: {value: null}, uRoom: {value: null}, uRoomI: {value: 0}, uIns: {value: 0},
+ const U = {uBake: {value: 0}, uGain: {value: j.gain}, uLMax: {value: j.max}, uLM0: {value: null}, uLM1: {value: null}, uRoom: {value: null}, uRoomI: {value: 0}, uIns: {value: 0}, uNight: {value: 0}, uLM2: {value: null}, uLM3: {value: null}, uGnd: {value: null}, uGMax: {value: 1}, uGAmb: {value: new THREE.Vector3()},
   uBA: {value: new THREE.Vector3(...BOX.a)}, uBB: {value: new THREE.Vector3(...BOX.b)}, uPA: {value: new THREE.Vector3()}, uPB: {value: new THREE.Vector3()}, uPC: {value: new THREE.Vector3()}, uWin: {value: new THREE.Vector3()}};
  await Promise.all([0, 1].map(async i => { const lm = await tl.loadAsync(`bake/lm${Math.min(i, j.pages - 1)}${small ? 's' : ''}.jpg`); lm.flipY = true; lm.colorSpace = THREE.NoColorSpace; lm.anisotropy = 4; U['uLM' + i].value = lm; }));
  const tex = {}, need = [...new Set([...Object.values(NOR), ...Object.values(DIF)].map(x => x[0]))];
@@ -57,7 +61,7 @@ export async function loadBake(THREE, renderer){
   g.setIndex(new THREE.BufferAttribute(ix, 1)); return true;
  }
  const VPARS = 'attribute vec2 lmuv; centroid varying vec2 vLU; varying vec3 vBP;\n';
- const FPARS = `centroid varying vec2 vLU; varying vec3 vBP; uniform float uBake, uGain, uLMax, uRoomI, uNorS, uNorK, uDifS, uDifK; uniform float uIns; uniform sampler2D uLM0, uLM1, uNor, uDif; uniform vec3 uDifM;
+ const FPARS = `centroid varying vec2 vLU; varying vec3 vBP; uniform float uBake, uGain, uLMax, uRoomI, uNorS, uNorK, uDifS, uDifK; uniform float uIns, uNight, uGMax; uniform vec3 uGAmb; uniform sampler2D uLM0, uLM1, uLM2, uLM3, uGnd, uNor, uDif; uniform vec3 uDifM;
 uniform samplerCube uRoom; uniform vec3 uBA, uBB, uPA, uPB, uPC, uWin;
 float bh2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 vec3 bW(vec3 N){ vec3 w = pow(abs(N), vec3(6.0)); return w / (w.x + w.y + w.z); }
@@ -69,7 +73,9 @@ vec3 bNor(vec3 P, vec3 N){ vec3 w = bW(N), o = vec3(0.0); vec2 t;
 vec3 bDif(vec3 P, vec3 N){ vec3 w = bW(N), c = vec3(0.0);
  if (w.x > 0.02) c += w.x * texture2D(uDif, P.zy / uDifS).rgb; if (w.y > 0.02) c += w.y * texture2D(uDif, P.zx / uDifS).rgb; if (w.z > 0.02) c += w.z * texture2D(uDif, P.xy / uDifS).rgb; return c; }
 bool bIn(vec3 p){ return all(greaterThan(p, uBA)) && all(lessThan(p, uBB)) && (p.y < 3.44 || p.z < 10.7); }
-vec3 bLM(vec2 l, vec2 dx, vec2 dy){ return l.x > 2.5 ? textureGrad(uLM1, l - vec2(3.0, 1.0), dx, dy).rgb : textureGrad(uLM0, l - 1.0, dx, dy).rgb; }
+vec3 bLM(vec2 l, vec2 dx, vec2 dy){ return l.x > 6.5 ? textureGrad(uLM3, l - vec2(7.0, 1.0), dx, dy).rgb : l.x > 4.5 ? textureGrad(uLM2, l - vec2(5.0, 1.0), dx, dy).rgb : l.x > 2.5 ? textureGrad(uLM1, l - vec2(3.0, 1.0), dx, dy).rgb : textureGrad(uLM0, l - 1.0, dx, dy).rgb; }
+// v4.27 este: a lámpák talajra és a talaj közelébe jutó fénye (felülnézeti térkép)
+vec3 bGnd(vec3 p){ vec2 q = (p.xz + vec2(10.0, 22.0)) / vec2(24.0, 96.0); vec3 c = pow(texture2D(uGnd, q).rgb, vec3(2.2)) * uGMax; vec2 e = smoothstep(vec2(0.0), vec2(0.03), q) * smoothstep(vec2(0.0), vec2(0.03), 1.0 - q); return mix(uGAmb, c, e.x * e.y); }
 `;
  const rep = (s, a, b) => { if (!s.includes(a)) console.warn('bake shader: hiányzik', a); return s.replace(a, b); };
  function patch(mt, name){
@@ -83,7 +89,7 @@ vec3 bLM(vec2 l, vec2 dx, vec2 dy){ return l.x > 2.5 ? textureGrad(uLM1, l - vec
    sh.vertexShader = VPARS + (flat ? 'attribute vec3 elight; varying vec3 vEL;\n' : '') + rep(sh.vertexShader, '#include <project_vertex>', (flat ? ' vEL = elight;' : '') + ' vLU = lmuv; vBP = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#include <project_vertex>');
    let f = FPARS + (flat ? 'varying vec3 vEL;\n' : '') + sh.fragmentShader;
    f = rep(f, '#include <normal_fragment_maps>', `#include <normal_fragment_maps>
- bool bkIn = uBake > 0.5 && bIn(vBP); bool bk = bkIn${flat ? '' : ' && vLU.x > 0.9'}; float bkD = 1.0;
+ bool bkIn = uBake > 0.5 && bIn(vBP); bool bkE = uBake > 0.5 && uNight > 0.5 && vLU.x > 4.5; bool bk = bkE || (bkIn${flat ? '' : ' && vLU.x > 0.9 && vLU.x < 4.5'}); float bkD = 1.0;
  ${glass ? 'bool bkG = uBake > 0.5 && uIns > 0.5;' : ''}
  ${n || d ? `if (uBake > 0.5){ vec3 nW = transformNormalByInverseViewMatrix(normal, viewMatrix); vec3 bP = vBP;
   ${tile ? 'vec2 tid = floor(vBP.xz / 0.6); bP += vec3(bh2(tid), bh2(tid + 1.7), bh2(tid + 3.1)) * 7.0;' : ''}
@@ -93,31 +99,34 @@ vec3 bLM(vec2 l, vec2 dx, vec2 dy){ return l.x > 2.5 ? textureGrad(uLM1, l - vec
    f = rep(f, '#include <lights_fragment_maps>', `#include <lights_fragment_maps>
  vec2 bkX = dFdx(vLU), bkY = dFdy(vLU);
  if (${glass ? 'bk || bkG' : 'bk'}){
-  vec3 rV = reflect(-geometryViewDir, geometryNormal); rV = normalize(mix(rV, geometryNormal, pow4(material.roughness)));
+  if (!bkE){ vec3 rV = reflect(-geometryViewDir, geometryNormal); rV = normalize(mix(rV, geometryNormal, pow4(material.roughness)));
   rV = transformDirectionByInverseViewMatrix(rV, viewMatrix);
   vec3 pP = clamp(vBP, uPA + 0.02, uPB - 0.02), iv = 1.0 / (rV + step(abs(rV), vec3(1e-5)) * 1e-5);   // dobozvetített tükröződés
   vec3 t2 = max((uPA - pP) * iv, (uPB - pP) * iv); rV = pP + rV * min(min(t2.x, t2.y), t2.z) - uPC;
-  radiance = textureLod(uRoom, rV, roughnessToMip(material.roughness)).rgb * uRoomI;
+  radiance = textureLod(uRoom, rV, roughnessToMip(material.roughness)).rgb * uRoomI; }
   ${glass ? '' : `vec3 lmT = ${flat ? '(vEL.x > 0.0 ? vEL * uLMax * uGain : vec3(0.50, 0.475, 0.44))' : 'pow(bLM(vLU, bkX, bkY), vec3(2.2)) * uLMax * uGain'}; float lmL = dot(lmT, vec3(0.3, 0.59, 0.11));
   reflectedLight.directDiffuse = vec3(0.0); reflectedLight.directSpecular = vec3(0.0);
-  irradiance = vec3(0.0); iblIrradiance = lmT * PI * bkD; radiance *= smoothstep(0.0, 0.22, lmL);`}
- }`);
+  irradiance = vec3(0.0); iblIrradiance = lmT * PI * (bkE ? 1.0 : bkD); radiance *= bkE ? 1.0 : smoothstep(0.0, uNight > 0.5 ? 0.10 : 0.22, lmL);`}
+ }
+ ${glass ? '' : NIGHT_REST(name)}`);
    sh.fragmentShader = f;
   };
-  mt.customProgramCacheKey = () => 'bk2|' + pkey + '|' + (n ? 'n' : '') + (d ? 'd' : '') + (glass ? 'g' : '') + (tile ? 't' : '') + (flat ? 'f' : '');
+  mt.customProgramCacheKey = () => 'bk3|' + pkey + '|' + (n ? 'n' : '') + (d ? 'd' : '') + (glass ? 'g' : '') + (tile ? 't' : '') + (flat ? 'f' : '') + (name === 'grass' || name === 'field' ? 'r' : '');
   mt.needsUpdate = true;
  }
  // v4.26: a villanyszerelvények a mögöttük lévő fal fényét kapják (bake/el.json: szerelvényenként 4 sarok), csúcsonként
  const DIRS = {N: [0, 0, -1], S: [0, 0, 1], E: [1, 0, 0], W: [-1, 0, 0], U: [0, 1, 0], D: [0, -1, 0]};
+ let elN = null; const elM = [];
  let elD = null; try { elD = await (await fetch('bake/el.json')).json(); } catch (e) { console.warn('el.json', e); }
- function lightFix(ms, data){
+ function lightFix(ms, data){ elM.push([ms, data]); return lightFix1(ms, data, elD, 'day'); }
+ function lightFix1(ms, data, elD, key){
   if (!elD) return 0; const L = []; for (const k of ['switches', 'sockets', 'lamps', 'fixed', 'lowv']) for (const p of data[k] || []) if (elD[p.id]){ const d = DIRS[p.d], y = Math.abs(d[1]) > 0.5 ? [0, 0, -1] : [0, 1, 0]; L.push({p: [p.x, p.y, p.z], d, y, x: [y[1] * d[2] - y[2] * d[1], y[2] * d[0] - y[0] * d[2], y[0] * d[1] - y[1] * d[0]], e: elD[p.id]}); }
   let n = 0; for (const m of ms){ const P = m.geometry.attributes.position, A = new Float32Array(P.count * 3);
    for (let i = 0; i < P.count; i++){ const X = P.getX(i), Y = P.getY(i), Z = P.getZ(i); let b = null, bd = 0.12;
     for (const l of L){ const q = l.p, d = Math.hypot(X - q[0], Y - q[1], Z - q[2]) - Math.hypot(l.e.s[0], l.e.s[1]); if (d < bd) bd = d, b = l; }
     if (!b) continue; const v = [X - b.p[0], Y - b.p[1], Z - b.p[2]], dt = (a, c) => a[0] * c[0] + a[1] * c[1] + a[2] * c[2], u = Math.min(1, Math.max(0, 0.5 + 0.5 * dt(v, b.x) / b.e.s[0])), w = Math.min(1, Math.max(0, 0.5 + 0.5 * dt(v, b.y) / b.e.s[1])), c = b.e.c; n++;
     for (let k = 0; k < 3; k++) A[3 * i + k] = Math.max(0.0005, (c[0][k] * (1 - u) + c[1][k] * u) * (1 - w) + (c[2][k] * (1 - u) + c[3][k] * u) * w); }
-   m.geometry.setAttribute('elight', new THREE.BufferAttribute(A, 3)); }
+   m.userData['el_' + key] = new THREE.BufferAttribute(A, 3); m.geometry.setAttribute('elight', m.userData['el_' + key]); }
   return n; }
  // fotózott ég
  const st = await tl.loadAsync('bake/sky.jpg'); st.colorSpace = THREE.NoColorSpace; st.wrapS = THREE.RepeatWrapping; st.minFilter = THREE.LinearFilter; st.generateMipmaps = false;
@@ -135,9 +144,9 @@ vec3 bLM(vec2 l, vec2 dx, vec2 dy){ return l.x > 2.5 ? textureGrad(uLM1, l - vec
  for (let y = 0; y < ei.height; y++) for (let x = 0; x < ei.width; x++){ const s = 4 * (y * ei.width + x), q = 4 * ((ei.height - 1 - y) * ei.width + x); for (let k = 0; k < 3; k++) ef[q + k] = (ed[s + k] / 255) ** 2.2 * j.envMax; ef[q + 3] = 1; }
  const et = new THREE.DataTexture(ef, ei.width, ei.height, THREE.RGBAFormat, THREE.FloatType); et.mapping = THREE.EquirectangularReflectionMapping; et.magFilter = et.minFilter = THREE.LinearFilter; et.wrapS = THREE.RepeatWrapping; et.needsUpdate = true;
  // helyiségenkénti tükröződés: előre felvett gömbképek (bake/room_<név>.jpg, 1/2.2 gamma, PMAX)
- async function loadRooms(pmrem){
+ async function loadRooms(pmrem, sfx = ''){
   const cv = document.createElement('canvas'), x = cv.getContext('2d', {willReadFrequently: true}), lut = new Uint16Array(256); for (let i = 0; i < 256; i++) lut[i] = THREE.DataUtils.toHalfFloat((i / 255) ** 2.2 * PMAX);
-  const im = await Promise.all(ROOMS.map(r => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = `bake/room_${r[0]}.jpg`; }))), one = THREE.DataUtils.toHalfFloat(1);
+  const im = await Promise.all(ROOMS.map(r => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = `bake/room${sfx}_${r[0]}.jpg`; }))), one = THREE.DataUtils.toHalfFloat(1);
   return im.map(i => { if (!i) return null; const w = cv.width = i.width, h = cv.height = i.height; x.drawImage(i, 0, 0); const d = x.getImageData(0, 0, w, h).data, f = new Uint16Array(d.length);
    for (let y = 0; y < h; y++) for (let k = 0; k < w; k++){ const a = 4 * (y * w + k), b = 4 * ((h - 1 - y) * w + k); f[b] = lut[d[a]]; f[b + 1] = lut[d[a + 1]]; f[b + 2] = lut[d[a + 2]]; f[b + 3] = one; }
    const t = new THREE.DataTexture(f, w, h, THREE.RGBAFormat, THREE.HalfFloatType); t.mapping = THREE.EquirectangularReflectionMapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.wrapS = THREE.RepeatWrapping; t.needsUpdate = true;
@@ -146,5 +155,28 @@ vec3 bLM(vec2 l, vec2 dx, vec2 dy){ return l.x > 2.5 ? textureGrad(uLM1, l - vec
  // melyik helyiségben van a kamera (−1: kint)
  function roomAt(p){ return ROOMS.findIndex(r => p.x > r[1][0] - 0.1 && p.x < r[2][0] + 0.1 && p.y > r[1][1] - 0.2 && p.y < r[2][1] + 0.15 && p.z > r[1][2] - 0.05 && p.z < r[2][2] + 0.05); }
  function setRoom(i, env){ const r = ROOMS[i]; U.uPA.value.set(...r[1]); U.uPB.value.set(...r[2]); U.uPC.value.set(...r[3]); U.uWin.value.set(...r[4]); if (env) U.uRoom.value = env.texture; }
- return {U, applyUV, patch, lightFix, sky, envTex: et, info: j, ROOMS, PMAX, loadRooms, roomAt, setRoom};
+ // ---- v4.27: esti fénytérkép – csak az első esti váltáskor töltődik le
+ const day = {t: [U.uLM0.value, U.uLM1.value], rooms: null}; let nightP = null, night = null;
+ const nlm = async f => { const t = await tl.loadAsync('bake/' + f); t.flipY = true; t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; return t; };
+ function loadNight(pmrem){ return nightP || (nightP = (async () => { const q = small ? 's' : '', n = (j.npages || 2);
+   const t = await Promise.all([...Array(n).keys()].map(i => nlm(`lmn${i}${q}.jpg`))), g = await nlm('gndn.jpg'), rooms = await loadRooms(pmrem, 'n'); try { elN = await (await fetch('bake/eln.json')).json(); } catch (e) { console.warn('eln', e); }
+   for (const [ms, data] of elM) lightFix1(ms, data, elN, 'night'); for (const [ms] of elM) for (const m of ms) if (m.userData.el_day) m.geometry.setAttribute('elight', m.userData.el_day);
+   return night = {t, g, rooms}; })().catch(e => { console.warn('esti fénytérkép', e); nightP = null; return null; })); }
+ const black = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); black.needsUpdate = true; U.uLM2.value = U.uLM3.value = U.uGnd.value = black;
+ function setNight(v){ v = !!(v && night); if ((U.uNight.value > 0.5) === v) return v; U.uNight.value = v ? 1 : 0; const t = v ? night.t : day.t, N = j.night || {max: j.max, gain: 1};
+  U.uLM0.value = t[0]; U.uLM1.value = t[1]; U.uLM2.value = t[2] || black; U.uLM3.value = t[3] || black; U.uGnd.value = v ? night.g : black; U.uLMax.value = v ? N.max : j.max; U.uGain.value = v ? N.gain : j.gain; U.uGMax.value = N.gmax || N.max; if (N.amb) U.uGAmb.value.set(...N.amb);
+  for (const [ms] of elM) for (const m of ms){ const a = m.userData[v ? 'el_night' : 'el_day']; if (a) m.geometry.setAttribute('elight', a); }
+  if (small) for (const x of (v ? day.t : night.t)) x.dispose();   // a szemüvegen csak az egyik készlet marad a videómemóriában
+  return v; }
+ // esti ég: sötétkék átmenet, csillagok
+ const nsky = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), new THREE.ShaderMaterial({side: THREE.BackSide, depthTest: false, depthWrite: false, uniforms: {st: {value: 1}},
+  vertexShader: 'varying vec3 d; void main(){ d = position; vec4 p = projectionMatrix * vec4(mat3(modelViewMatrix) * position, 1.0); gl_Position = vec4(p.xy, 0.0, p.w); }',
+  fragmentShader: `varying vec3 d; uniform float st; float h3(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+  void main(){ vec3 n = normalize(d); float e = max(n.y, 0.0); vec3 c = mix(vec3(0.046, 0.060, 0.100), vec3(0.008, 0.013, 0.030), pow(e, 0.45)); c += vec3(0.045, 0.030, 0.017) * exp(-e * 9.0);
+   if (st > 0.5 && n.y > 0.02){ vec3 q = n * 150.0, i = floor(q), f = fract(q) - 0.5; float r = h3(i); if (r > 0.988){ float s = smoothstep(0.30, 0.0, length(f)); c += s * smoothstep(0.02, 0.35, n.y) * (0.15 + 0.7 * h3(i + 3.0)) * mix(vec3(0.8, 0.9, 1.0), vec3(1.0, 0.92, 0.8), h3(i + 9.0)); } }
+   gl_FragColor = vec4(c, 1.0);
+   #include <tonemapping_fragment>
+   #include <colorspace_fragment>
+  }`})); nsky.frustumCulled = false; nsky.renderOrder = -1000; nsky.visible = false;
+ return {loadNight, setNight, nightRooms: () => night && night.rooms, nsky, U, applyUV, patch, lightFix, sky, envTex: et, info: j, ROOMS, PMAX, loadRooms, roomAt, setRoom};
 }

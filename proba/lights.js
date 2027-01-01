@@ -32,6 +32,8 @@ export async function initLights({THREE, scene, camera, meshes, frameHooks, rend
   ms.position.set(l.p[0], l.p[1] - (l.k === 'up' ? 0.13 : 0.48), l.p[2]); ms.renderOrder = 3; ms.userData.tags = ['kert']; ms.visible = false; scene.add(ms); pools.push([l, mt, ms]);
   if (l.k === 'up') l.pos.y += 1.6;   // a fafény a törzset és a korona alját világítja
  }
+ let nb = false;   // v4.27: esti fénytérkép – a lámpák fénye már a térképen van, pontfény csak a fákra és a távoli lámpákhoz kell
+ const NB = new Set(['uplight', 'gate', 'jetty', 'sauna']);
  let st = {inL: 0, outL: 0, night: false, morning: false};
  function levels(el, h){
   // el: napmagasság fokban, h: helyi óra (tizedes)
@@ -60,21 +62,21 @@ export async function initLights({THREE, scene, camera, meshes, frameHooks, rend
   for (const m of EM.shade) m.emissiveIntensity = 0.35 * st.inL;
   for (const m of EM.ledstrip) m.emissiveIntensity = 2.6 * st.step;
   for (const m of EM.lampo) m.emissiveIntensity = 0.05 + 3.0 * st.outL;
-  for (const [l, mt, ms] of pools){ mt.opacity = Math.min(1, 0.55 * l.i * l.level); ms.visible = mt.opacity > 0.002; }
+  for (const [l, mt, ms] of pools){ mt.opacity = Math.min(1, 0.55 * l.i * l.level); ms.visible = !nb && mt.opacity > 0.002; }
   assign(true);
  }
  let acc = 0; const tmp = new THREE.Vector3();
  function assign(force){
   camera.getWorldPosition(tmp);
-  const on = all.filter(l => l.level > 0.01 && l.k !== 'pool');
+  const on = all.filter(l => l.level > 0.01 && l.k !== 'pool' && (!nb || NB.has(l.g)));
   on.sort((a, b) => a.pos.distanceToSquared(tmp) / (a.i * a.level) - b.pos.distanceToSquared(tmp) / (b.i * b.level));
   if (poolSize < 8) for (const p of pool) p.visible = on.length > 0;   // v4.21: szemüvegen nappal egyáltalán nincs pontfény a shaderben
   for (let i = 0; i < pool.length; i++){
    const p = pool[i], l = on[i];
    if (!l){ p.intensity = 0; continue; }
-   p.position.copy(l.pos); p.color.copy(l.col); p.distance = l.d * 1.6; p.intensity = 2.6 * l.i * l.level;
+   p.position.copy(l.pos); p.color.copy(l.col); p.distance = l.d * 1.6; p.intensity = (nb ? 1.7 : 2.6) * l.i * l.level;
   }
  }
  frameHooks.push(dt => { acc += dt; if (acc > 0.3){ acc = 0; assign(); } });
- return {update: levels, state: () => st};
+ return {update: levels, state: () => st, setBaked: v => { nb = v; }};
 }

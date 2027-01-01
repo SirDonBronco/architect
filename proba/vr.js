@@ -145,7 +145,7 @@ export function initVR(c){
  const sunTxt = () => { const e = document.getElementById('sunv'), m = document.getElementById('monv'); return (m ? m.textContent + ' ' : '') + (e ? e.textContent : ''); };
  let ACTIONS = [];
  const mkActions = () => (ACTIONS = [['start', 'Kezdőpont (előtér)'], ['turn', 'Fordulj meg (180°)'],
-  ['bake', 'Fény: ' + (c.bakeOn && c.bakeOn() ? 'valósághű nappal (rögzített)' : 'mozgatható nap')],
+  ['bake', 'Fény: ' + ({day: 'valósághű nappal', night: 'valósághű este (lámpák)'}[c.bakeOn && c.bakeOn()] || 'mozgatható nap')],
   ['sun+', 'Napszak +1 óra  (' + sunTxt() + ')'], ['sun-', 'Napszak −1 óra'], ['mon+', 'Hónap +1'],
   ['L:teto', 'Tető és emelet: ' + onoff('teto')], ['L:butor', 'Bútorok: ' + onoff('butor')], ['L:kert', 'Kert: ' + onoff('kert')],
   ['L:fak', 'Fák: ' + onoff('fak')], ...(window.__el ? [['E:villany', 'Kapcsolók, aljzatok: ' + (window.__el.state.villany ? 'be' : 'ki')], ['E:villanyjel', 'Villany kiemelése: ' + (window.__el.state.villanyjel ? 'be' : 'ki')]] : []), ['L:kornyezet', 'Környezet: ' + onoff('kornyezet')],
@@ -195,7 +195,7 @@ export function initVR(c){
   // beállítások: a menü nyitva marad, a felirat frissül
   const keep = () => { MENU.items = ITEMS(); drawMenu(); menu.visible = true; };
   if (k === 'sun+' || k === 'sun-'){ sunStep && sunStep(k === 'sun+' ? 1 : -1); return keep(); }
-  if (k === 'bake'){ c.bakeSet && c.bakeSet(!c.bakeOn()); return keep(); }
+  if (k === 'bake'){ const b = c.bakeOn(); const q = c.bakeSet && c.bakeSet(b === 'day' ? 'night' : b === 'night' ? false : 'day'); if (q && q.then) q.then(() => menu.visible && keep()); return keep(); }
   if (k === 'mon+'){ monStep && monStep(1); return keep(); }
   if (k.startsWith('L:')){ const id = k.slice(2), v = on[id] === false;
    if (id === 'teto'){ setLayer('teto', v); setLayer('emelet', v); } else setLayer(id, v); applyLayers(); return keep(); }
