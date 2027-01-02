@@ -499,36 +499,19 @@
 "y": 4.95
 },
 {
-"id": "L71",
-"room": "1.04",
-"name": "Rejtett LED a párkány alatt",
-"x": 0.36,
-"z": 6.66,
-"h": 0.86,
-"form": "strip",
-"circ": "V2",
-"status": "új",
-"d": "E",
-"note": "",
-"len": 2.6,
-"ax": "z",
-"f": 3.45,
-"y": 4.31
-},
-{
 "id": "L72",
 "room": "1.04",
 "name": "Mennyezeti lapos lámpa",
 "x": 1.4,
 "z": 6.4,
-"h": 2.4,
+"h": 2.37,
 "form": "disc",
 "circ": "V2",
 "status": "új",
 "d": "D",
 "note": "",
 "f": 3.45,
-"y": 5.85
+"y": 5.82
 },
 {
 "id": "L40",
@@ -604,40 +587,6 @@
 "note": "",
 "f": 3.45,
 "y": 5.75
-},
-{
-"id": "L44a",
-"room": "1.01",
-"name": "Rejtett LED a térdfal tetején Ny",
-"x": 0.4,
-"z": 3.25,
-"h": 1.17,
-"form": "strip",
-"circ": "V2",
-"status": "új",
-"d": "E",
-"note": "",
-"len": 2.9,
-"ax": "z",
-"f": 3.45,
-"y": 4.62
-},
-{
-"id": "L44b",
-"room": "1.01",
-"name": "Rejtett LED a térdfal tetején K",
-"x": 6.6,
-"z": 3.25,
-"h": 1.17,
-"form": "strip",
-"circ": "V2",
-"status": "új",
-"d": "W",
-"note": "",
-"len": 2.9,
-"ax": "z",
-"f": 3.45,
-"y": 4.62
 },
 {
 "id": "L50",
@@ -1592,21 +1541,18 @@
 "z": 8.166,
 "h": 1.05,
 "d": "N",
-"n": 2,
+"n": 1,
 "gangs": [
 [
 "L72"
-],
-[
-"L71"
 ]
 ],
 "note": "A szoba ajtajánál",
 "vert": false,
 "f": 3.45,
 "y": 4.5,
-"m": 2,
-"cols": 2,
+"m": 1,
+"cols": 1,
 "rows": 1
 },
 {
@@ -1668,9 +1614,7 @@
 ],
 [
 "L42a",
-"L42b",
-"L44a",
-"L44b"
+"L42b"
 ],
 [
 "L73"
@@ -1896,52 +1840,6 @@
 "y": 1.85,
 "cols": 1,
 "rows": 2
-},
-{
-"id": "A05",
-"room": "0.01",
-"name": "Aljzat",
-"x": 2.649,
-"z": 4.62,
-"h": 0.62,
-"d": "E",
-"n": 2,
-"kinds": [
-"230",
-"230"
-],
-"circ": "A3",
-"note": "Sziget, bárszékek között",
-"vert": false,
-"ip": "",
-"hidden": false,
-"f": 0.7,
-"y": 1.32,
-"cols": 2,
-"rows": 1
-},
-{
-"id": "A06",
-"room": "0.01",
-"name": "Aljzat",
-"x": 2.649,
-"z": 5.6,
-"h": 0.62,
-"d": "E",
-"n": 2,
-"kinds": [
-"230",
-"230"
-],
-"circ": "A3",
-"note": "Sziget déli vége",
-"vert": false,
-"ip": "",
-"hidden": false,
-"f": 0.7,
-"y": 1.32,
-"cols": 2,
-"rows": 1
 },
 {
 "id": "A07",
@@ -2906,17 +2804,17 @@
 "id": "F11",
 "room": "kert",
 "name": "Tesla Wall Connector Gen 3",
-"x": 0.59,
-"z": 44.45,
-"h": 1.29,
-"d": "W",
+"x": 3.7,
+"z": 38.74,
+"h": 0.96,
+"d": "S",
 "circ": "E7",
-"note": "A kocsibeálló DNy-i oszlopának nyugati oldalán, a doboz alja 1,10 m-en",
+"note": "A beállók északi szélén álló 1,15 m-es faléces kerítésen, a két kocsi között, a doboz alja 0,77 m-en; saját acél tartóra rögzítve, földkábel a villanyóra-szekrénytől",
 "n": 1,
 "fl": 0.0,
 "form": "none",
 "f": 0.0,
-"y": 1.29
+"y": 0.96
 },
 {
 "id": "F13",
@@ -3058,13 +2956,13 @@
 "name": "Füstérzékelő",
 "x": 1.9,
 "z": 7.4,
-"h": 2.4,
+"h": 2.37,
 "d": "D",
 "form": "det",
 "note": "",
 "n": 1,
 "f": 3.45,
-"y": 5.85
+"y": 5.82
 },
 {
 "id": "G08",
@@ -3072,13 +2970,13 @@
 "name": "Wi-Fi jeladó",
 "x": 1.9,
 "z": 5.7,
-"h": 2.4,
+"h": 2.37,
 "d": "D",
 "form": "ap",
 "note": "",
 "n": 1,
 "f": 3.45,
-"y": 5.85
+"y": 5.82
 },
 {
 "id": "G09",
@@ -3131,7 +3029,7 @@
 "V5": "Világítás, északi kert",
 "A1": "Aljzatok, nappali és előtér",
 "A2": "Aljzat, kávégép",
-"A3": "Aljzatok, konyhapult és sziget",
+"A3": "Aljzatok, konyhapult",
 "A4": "Aljzatok, vendégszoba",
 "A5": "Aljzatok, földszinti fürdő és gépészet",
 "A6": "Aljzatok, emelet",

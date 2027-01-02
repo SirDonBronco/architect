@@ -106,7 +106,7 @@ export const TEX = {
  stone: ['soapstone.jpg', 0.6, 0.4], bathstone: ['limestone.jpg', 1.5, 0.25], ledgestone: ['ledgestone.jpg', 0.9, 0.45], linen: ['linen.jpg', 0.15, 0.3], linensand: ['linen.jpg', 0.15, 0.3],
  // kert – GARDENER 3d-texturak-kert-v1.md (2026-12-20)
  deck: ['wood_deck.jpg', 1.2, 0.45], deckz: ['wood_deck.jpg', 1.2, 0.45], deckj: ['wood_deck.jpg', 1.2, 0.45], decks: ['wood_deck.jpg', 1.2, 0.45], deckp: ['wood_deck.jpg', 1.2, 0.45],
- cedar: ['wood_fine.jpg', 0.9, 0.7], cedarb: ['wood_fine.jpg', 1.0, 0.7], cedarc: ['wood_fine.jpg', 1.1, 0.7], clad: ['wood_clad.jpg', 1.0, 0.5], cladwood: ['wood_clad.jpg', 1.0, 0.5], facade: ['wood_clad.jpg', 1.1, 0.6], facadeb: ['wood_clad.jpg', 1.0, 0.6],
+ cedar: ['wood_fine.jpg', 0.9, 0.7], cedarb: ['wood_fine.jpg', 1.0, 0.7], cedarc: ['wood_fine.jpg', 1.1, 0.7], clad: ['wood_clad.jpg', 1.0, 0.5], cladwood: ['wood_weath.jpg', 1.24, 0.85], facade: ['wood_weath.jpg', 1.24, 1.0], facadeb: ['wood_weath.jpg', 1.13, 1.0],
  bark: ['bark_b.jpg', 1.5, 0.95], barkw: ['bark_b.jpg', 1.7, 0.95], barkp: ['bark_p.jpg', 0.8, 0.9], barkt: ['bark_t.jpg', 0.7, 0.85], barks: ['bark_s.jpg', 1.2, 0.4], limest: ['limestone.jpg', 0.9, 0.8], ceram: ['concrete_fine.jpg', 0.8, 0.35],
  concrete: ['concrete.jpg', 1.5, 0.35], plinth: ['concrete.jpg', 1.5, 0.3], slab: ['concrete_fine.jpg', 1.0, 0.4], render: ['plaster.jpg', 2.0, 0.5],
  stonest: ['stone_rough.jpg', 1.0, 0.55], boatdeck: ['concrete.jpg', 2.0, 0.4],
