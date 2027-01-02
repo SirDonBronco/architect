@@ -292,6 +292,7 @@ export function initEditor(ctx){
  $('eAll').onclick = async () => { if (!(await ask('Minden tárgy visszaáll az eredeti helyére, a másolatok törlődnek. Folytatod?', {ok: 'Igen, visszaállít'}))) return; hist.push(snap()); state = {items: {}, dups: [], groups: []}; lastSaved = snap(); store.set(EK, state); applyState(); };
  $('eSend').onclick = async () => {
   const ch = changes(); if (!ch.length){ toast('Nincs elküldendő változás.'); return; }
+  if (!db){ $('doneBtn').click(); return; }
   const note = await ask(`${ch.length} változás megy a MANAGER-nek elbírálásra.\nRövid megjegyzés (nem kötelező):`, {input: '', ok: 'Elküldés'}); if (note === null) return;
   const head = note ? 'Megjegyzés: ' + note + '\n' : '';
   const list = head + ch.map(c => '• ' + c.text).join('\n');
@@ -320,6 +321,11 @@ export function initEditor(ctx){
     db.collection('megjegyzesek').orderBy('created', 'asc').limit(200).onSnapshot(s => { remotePins = s.docs.map(d => ({id: d.id, ...d.data()})); renderPins(); }, () => {}); }
   } catch (e) { console.warn(e); }
  })();
+
+ // teljes méretű pillanatképek helyi tára (IndexedDB), a beküldésig itt maradnak
+ const big = (() => { const open = () => new Promise((res, rej) => { const q = indexedDB.open('tlh3d', 1); q.onupgradeneeded = () => q.result.createObjectStore('img'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+  const run = async (mode, f) => { const d = await open(); try { return await new Promise((res, rej) => { const q = f(d.transaction('img', mode).objectStore('img')); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); } finally { d.close(); } };
+  return {put: (k, v) => run('readwrite', o => o.put(v, k)), get: k => run('readonly', o => o.get(k))}; })();
 
  // ---------- pillanatkép + rajz
  let shots = [], localShots = [];
@@ -370,15 +376,20 @@ export function initEditor(ctx){
   $('snapSend').disabled = true;
   try {
    if (assets && db){ const up = await assets.upload(blob); recd.assetId = up.id; recd.url = up.url; const ok = await dbAdd('pillanatkepek', recd); toast(ok ? 'Elküldve a MANAGER-nek elbírálásra.' : 'A kép feltöltődött, de a bejegyzés nem mentődött el.'); }
-   else { localShots.unshift({...recd, id: 'l' + Date.now()}); store.set('shots', localShots.slice(0, 12)); renderShots(); $('snapDl').click(); toast('A közös tárhely itt nem érhető el: a képet letöltöttem, helyben is elmentettem.'); }
+   else { const id = 'l' + Date.now(); let full = true; try { await big.put(id, out.toDataURL('image/jpeg', 0.88)); } catch (e) { full = false; }
+    localShots.unshift({...recd, id}); store.set('shots', localShots.slice(0, 120)); renderShots(); if (!full) $('snapDl').click();
+    toast('Pillanatkép elmentve. Ha minden kéréseddel megvagy, nyomd meg a „Kész vagyok” gombot.'); }
    ov.hidden = true;
   } catch (e) { toast('Nem sikerült elküldeni: ' + (e && e.message || e)); }
   $('snapSend').disabled = false;
  };
  localShots = store.get('shots', []);
+ let doneIds = new Set(); const sentIds = new Set(store.get('kuldve', []));
+ const stat = s => doneIds.has(s.id) ? 'végrehajtva' : sentIds.has(s.id) ? 'átadva' : (s.status || '');
+ fetch('./kesz.json?x=' + Date.now()).then(r => r.ok ? r.json() : []).then(a => { doneIds = new Set(a); renderShots(); renderPins(); }).catch(() => {});
  function renderShots(){
-  const all = [...shots, ...localShots].slice(0, 30);
-  $('shotList').innerHTML = all.length ? all.map((s, i) => `<li><button data-i="${i}" title="${esc(s.comment || '')}"><img alt="" src="${s.thumb && s.thumb.startsWith('data:image/jpeg') ? s.thumb : ''}"><span>${esc(s.title || 'Pillanatkép')}<small>${esc(new Date(s.created).toLocaleString('hu-HU', {month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'}))} · ${esc(s.status || '')}</small></span></button></li>`).join('') : '<li class="empty">Még nincs pillanatkép.</li>';
+  const all = [...shots, ...localShots].slice(0, 120);
+  $('shotList').innerHTML = all.length ? all.map((s, i) => `<li><button data-i="${i}" title="${esc(s.comment || '')}"><img alt="" src="${s.thumb && s.thumb.startsWith('data:image/jpeg') ? s.thumb : ''}"><span>${esc(s.title || 'Pillanatkép')}<small>${esc(new Date(s.created).toLocaleString('hu-HU', {month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'}))} · ${esc(stat(s))}</small></span></button></li>`).join('') : '<li class="empty">Még nincs pillanatkép.</li>';
   $('shotList').onclick = e => { const b = e.target.closest('button'); if (!b) return; const s = all[+b.dataset.i]; if (s && s.cam) goCam(new THREE.Vector3(...s.cam.pos), new THREE.Vector3(...s.cam.tgt), s.cam); };
  }
  renderShots();
@@ -401,7 +412,7 @@ export function initEditor(ctx){
   const all = [...remotePins, ...localPins].filter(p => p.status !== 'törölve');
   pinLayer.innerHTML = ''; pinEls = all.map((p, i) => { const b = document.createElement('button'); b.className = 'pin' + (p.status === 'lezárva' ? ' done' : ''); b.textContent = String(i + 1);
    b.title = p.text; b.onclick = () => openPin(p, i); pinLayer.appendChild(b); return [b, p]; });
-  $('pinList').innerHTML = all.length ? all.map((p, i) => `<li><button data-i="${i}"><b>${i + 1}</b> ${esc(p.text)}<small>${esc(p.status)}</small></button></li>`).join('') : '<li class="empty">Még nincs megjegyzés.</li>';
+  $('pinList').innerHTML = all.length ? all.map((p, i) => `<li><button data-i="${i}"><b>${i + 1}</b> ${esc(p.text)}<small>${esc(stat(p))}</small></button></li>`).join('') : '<li class="empty">Még nincs megjegyzés.</li>';
   $('pinList').onclick = e => { const b = e.target.closest('button'); if (b) openPin(all[+b.dataset.i], +b.dataset.i); };
  }
  async function openPin(p, i){
@@ -420,6 +431,29 @@ export function initEditor(ctx){
    ...ch.map(c => '• ' + c.text), ...localShots.map(s => `Kép: ${s.title} – ${s.comment || ''} [nézet ${(s.cam && s.cam.pos || []).join(' ; ')} → ${(s.cam && s.cam.tgt || []).join(' ; ')} | ${s.created.slice(0, 16)}]`)].join('\n');
   let ok = false; try { await navigator.clipboard.writeText(txt); ok = true; } catch (e) {}
   ask(ok ? 'A lista a vágólapon van, illeszd be a beszélgetésbe.' : 'Jelöld ki és másold ki a listát, majd illeszd be a beszélgetésbe:', {area: txt, ok: 'Bezár', cancel: null});
+ };
+ // „Kész vagyok”: minden nyitott kérés egy csomagban a beküldő oldalra; ott a beillesztés menti és indítja a végrehajtást
+ const POSTA = 'https://claude.ai/artifact/BEnxeCXBJWWxaVDs22QwE5';
+ async function packAll(note){
+  const P = localPins.filter(p => p.status === 'nyitott' && !doneIds.has(p.id)), S = localShots.filter(s => !doneIds.has(s.id)), ch = changes(), items = [];
+  for (const s of S){ let img = null; try { img = await big.get(s.id); } catch (e) {} items.push({id: s.id, kind: 'pillanatkep', title: s.title, text: s.comment || '', created: s.created, cam: s.cam || null, drawn: !!s.drawn, teljes: !!img, img: img || s.thumb}); }
+  for (const p of P) items.push({id: 'p' + p.id, kind: 'megjegyzes', title: 'Megjegyzés a modellen', text: p.text, created: p.created, p: p.p, cam: p.cam || null});
+  if (ch.length){ const t = ch.map(c => '• ' + c.text).join('\n'); let h = 5381; for (const c of JSON.stringify(state)) h = (h * 33 ^ c.charCodeAt(0)) >>> 0; if (!doneIds.has('e' + h)) items.push({id: 'e' + h, kind: 'targyvaltozasok', title: ch.length + ' tárgy módosítása', text: t, created: new Date().toISOString(), model: EK, state}); }
+  if (note) items.push({id: 'n' + Date.now(), kind: 'szoveg', title: 'Megjegyzés a listához', text: note, created: new Date().toISOString()});
+  return {items, local: [...S.map(s => s.id), ...P.map(p => p.id)]};
+ }
+ $('doneBtn').onclick = async () => {
+  $('doneBtn').disabled = true;
+  try {
+   const {items, local} = await packAll(); if (!items.length){ toast('Nincs beküldendő kérés ebben a böngészőben.'); return; }
+   const txt = JSON.stringify({tlh: 1, items}); let ok = false; const cp = async () => { try { await navigator.clipboard.writeText(txt); ok = true; } catch (e) { console.warn(e); } }; await cp();
+   if (!ok){ const g = await ask(`${items.length} kérés összekészítve. A másoláshoz még egy kattintás kell:`, {ok: null, cancel: 'Mégse', extra: [['Másolás', 1]]}); if (!g) return; await cp(); }
+   local.forEach(i => sentIds.add(i)); store.set('kuldve', [...sentIds].slice(-500)); renderShots(); renderPins();
+   const w = ok ? window.open(POSTA, '_blank') : null;
+   const r = ask(ok ? `${items.length} kérés a vágólapon van. A megnyíló beküldő oldalon kattints a mezőbe, és nyomj Ctrl+V-t. A végrehajtás onnan magától indul.` : 'A böngésző nem engedte a másolást. Jelöld ki az alábbi szöveget (Ctrl+A), másold ki, és illeszd be a beküldő oldalon:', {area: ok ? null : txt, ok: 'Bezár', cancel: null});
+   if (!w){ const box = document.body.lastElementChild.firstElementChild, a = document.createElement('a'); a.href = POSTA; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Beküldő oldal megnyitása'; a.style.cssText = 'font-weight:700;color:inherit'; box.insertBefore(a, box.lastElementChild); }
+   await r;
+  } finally { $('doneBtn').disabled = false; }
  };
  renderPins();
  const v3 = new THREE.Vector3();
